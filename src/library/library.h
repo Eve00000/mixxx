@@ -33,6 +33,7 @@ class PlaylistFeature;
 class PreparationFeature;
 class GroupedPlaylistsFeature;
 class RecordingManager;
+class RelationsFeature;
 class SearchCrateFeature;
 class GroupedSearchCratesFeature;
 class SidebarModel;
@@ -118,6 +119,8 @@ class Library : public QObject {
     /// Triggers a new search in the internal track collection
     /// and shows the results by switching the view.
     void searchTracksInCollection(const QString& query);
+    // Shows the relations of the track in a deck in the sidebar
+    void showRelationsForDeck(const QString& deckGroup);
     void showAutoDJ();
     void showAutoSuggestions();
 
@@ -240,6 +243,7 @@ class Library : public QObject {
     parented_ptr<GroupedSearchCratesFeature> m_pGroupedSearchCratesFeature;
     parented_ptr<BrowseFeature> m_pBrowseFeature;
     parented_ptr<PreparationFeature> m_pPreparationFeature;
+    parented_ptr<RelationsFeature> m_pRelationsFeature;
     parented_ptr<AnalysisFeature> m_pAnalysisFeature;
     QFont m_trackTableFont;
     int m_iTrackTableRowHeight;
