@@ -42,7 +42,10 @@ bool isIgnoredArtist(const QString& name) {
             QStringLiteral("va"),
             QStringLiteral("unknown artist"),
             QStringLiteral("unknown"),
-            QStringLiteral("no artist")};
+            QStringLiteral("no artist"),
+            QStringLiteral("****************************************"),
+            QStringLiteral("++++++++++++++++++++++++++++++++++++++++"),
+            QStringLiteral("----------------------------------------")};
     return kIgnored.contains(name);
 }
 
