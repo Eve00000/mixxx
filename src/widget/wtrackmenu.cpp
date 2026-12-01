@@ -3630,13 +3630,63 @@ void WTrackMenu::slotPopulateLinkedTracksMenu() {
         }
         label.replace(QLatin1Char('&'), QStringLiteral("&&"));
 
+        // if (tracksInGroupMenu >= kMaxTracksPerGroupMenu) {
+        //     if (tracksInGroupMenu == kMaxTracksPerGroupMenu) {
+        //         QAction* pMore = pGroupMenu->addAction(
+        //                 tr("<font type=bold>... and %1 more (open in table)")
+        //                         .arg(groupSizes.value(row.groupId.toString()) -
+        //                                 kMaxTracksPerGroupMenu));
+        //         connect(pMore, &QAction::triggered, this, [this, trackId = trackIds.first()]() {
+        //             QWidget* pParentWindow = parentWidget() ? parentWidget()->window() : nullptr;
+        //             DlgLinkedTracks::showForTrack(pParentWindow, m_pLibrary, trackId);
+        //         });
+        //         //pMore->setEnabled(false);
+        //         ++tracksInGroupMenu;
+        //     }
+        //     continue;
+        // }
+        //++tracksInGroupMenu;
+
         if (tracksInGroupMenu >= kMaxTracksPerGroupMenu) {
             if (tracksInGroupMenu == kMaxTracksPerGroupMenu) {
-                QAction* pMore = pGroupMenu->addAction(
-                        tr("... and %1 more (see the table)")
+                auto* pMoreWidget = new QLabel(
+                        tr("... and %1 more (click to see them all in a table)")
                                 .arg(groupSizes.value(row.groupId.toString()) -
                                         kMaxTracksPerGroupMenu));
-                pMore->setEnabled(false);
+                QFont font = pMoreWidget->font();
+                font.setBold(true);
+                pMoreWidget->setFont(font);
+
+                QPalette pal = pMoreWidget->palette();
+                pal.setColor(QPalette::WindowText,
+                        pal.color(QPalette::Disabled, QPalette::WindowText));
+                pMoreWidget->setPalette(pal);
+
+                auto* pMore = new QWidgetAction(pGroupMenu);
+                pMore->setDefaultWidget(pMoreWidget);
+                // pGroupMenu->addAction(pMore);
+
+                // connect(pMore, &QAction::triggered, this, [this, trackId = trackIds.first()]() {
+                //     QWidget* pParentWindow = parentWidget() ? parentWidget()->window() : nullptr;
+                //     DlgLinkedTracks::showForTrack(pParentWindow, m_pLibrary, trackId);
+                // });
+                pGroupMenu->addAction(pMore);
+
+                // Open the table on the type and group of this menu
+                connect(pMore,
+                        &QAction::triggered,
+                        this,
+                        [this,
+                                trackId = trackIds.first(),
+                                groupId = row.groupId]() {
+                            QWidget* pParentWindow = parentWidget()
+                                    ? parentWidget()->window()
+                                    : nullptr;
+                            DlgLinkedTracks::showForTrack(pParentWindow,
+                                    m_pLibrary,
+                                    trackId,
+                                    groupId);
+                        });
                 ++tracksInGroupMenu;
             }
             continue;

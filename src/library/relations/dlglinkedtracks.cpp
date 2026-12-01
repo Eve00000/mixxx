@@ -2,10 +2,12 @@
 
 #include <QComboBox>
 #include <QHBoxLayout>
+#include <QHash>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMap>
 #include <QPointer>
+#include <QSignalBlocker>
 #include <QTableWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -33,9 +35,11 @@ constexpr int kColumnKey = 9;
 constexpr int kColumnComment = 10;
 constexpr int kColumnCount = 11;
 
+// Data of the first item of a row: the linked track and the group of the row
+constexpr int kRoleLinkedTrackId = Qt::UserRole;
+constexpr int kRoleGroupId = Qt::UserRole + 1;
+
 QByteArray s_lastGeometry;
-// The relation type chosen in the type selector, kept for the next window
-QString s_lastRelationType;
 
 // BPM with 2 decimals, right aligned like in the track table
 RelationSortItem* makeBpmItem(const RelationsDao::TrackRelationRow& relationRow) {
@@ -58,19 +62,27 @@ RelationSortItem* makeKeyItem(const RelationsDao::TrackRelationRow& relationRow)
 } // namespace
 
 // static
-void DlgLinkedTracks::showForTrack(QWidget* pParent, Library* pLibrary, TrackId trackId) {
+void DlgLinkedTracks::showForTrack(QWidget* pParent,
+        Library* pLibrary,
+        TrackId trackId,
+        DbId groupId) {
     static QPointer<DlgLinkedTracks> s_pDialog;
     if (s_pDialog) {
         s_pDialog->close();
     }
-    s_pDialog = new DlgLinkedTracks(pParent, pLibrary, trackId);
+    s_pDialog = new DlgLinkedTracks(pParent, pLibrary, trackId, groupId);
     s_pDialog->show();
 }
 
-DlgLinkedTracks::DlgLinkedTracks(QWidget* pParent, Library* pLibrary, TrackId trackId)
+DlgLinkedTracks::DlgLinkedTracks(QWidget* pParent,
+        Library* pLibrary,
+        TrackId trackId,
+        DbId groupId)
         : QDialog(pParent),
           m_pLibrary(pLibrary),
-          m_pTableLinkedTracks(new QTableWidget(this)) {
+          m_pTableLinkedTracks(new QTableWidget(this)),
+          m_pComboBoxLinkedTracksType(new QComboBox(this)),
+          m_pComboBoxLinkedTracksGroup(new QComboBox(this)) {
     setAttribute(Qt::WA_DeleteOnClose);
 
     RelationsDao& relationsDao = m_pLibrary->trackCollectionManager()
@@ -82,13 +94,18 @@ DlgLinkedTracks::DlgLinkedTracks(QWidget* pParent, Library* pLibrary, TrackId tr
                     ? tr("Linked Tracks: %1 - %2").arg(pTrack->getArtist(), pTrack->getTitle())
                     : tr("Linked Tracks"));
 
+    m_pComboBoxLinkedTracksGroup->setSizeAdjustPolicy(
+            QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_pComboBoxLinkedTracksGroup->setMinimumContentsLength(30);
+
     auto* pLayout = new QVBoxLayout(this);
-    auto* pTypeLayout = new QHBoxLayout();
-    pTypeLayout->addWidget(new QLabel(tr("Relation type:"), this));
-    m_pComboBoxLinkedTracksType = new QComboBox(this);
-    pTypeLayout->addWidget(m_pComboBoxLinkedTracksType);
-    pTypeLayout->addStretch();
-    pLayout->addLayout(pTypeLayout);
+    auto* pSelectorLayout = new QHBoxLayout();
+    pSelectorLayout->addWidget(new QLabel(tr("Relation type:"), this));
+    pSelectorLayout->addWidget(m_pComboBoxLinkedTracksType);
+    pSelectorLayout->addWidget(new QLabel(tr("Group:"), this));
+    pSelectorLayout->addWidget(m_pComboBoxLinkedTracksGroup);
+    pSelectorLayout->addStretch();
+    pLayout->addLayout(pSelectorLayout);
     pLayout->addWidget(m_pTableLinkedTracks);
     pLayout->addWidget(new QLabel(
             tr("Click a track to select it in the library. "
@@ -120,8 +137,9 @@ DlgLinkedTracks::DlgLinkedTracks(QWidget* pParent, Library* pLibrary, TrackId tr
         const RelationsDao::TrackRelationRow& relationRow = rows.at(row);
 
         auto* pTypeItem = new RelationSortItem(relationRow.relationType, false);
-        // The linked track of this row
-        pTypeItem->setData(Qt::UserRole, relationRow.linkedTrackId.toVariant());
+        // The linked track and the group of this row
+        pTypeItem->setData(kRoleLinkedTrackId, relationRow.linkedTrackId.toVariant());
+        pTypeItem->setData(kRoleGroupId, relationRow.groupId.toVariant());
         m_pTableLinkedTracks->setItem(row, kColumnRelationType, pTypeItem);
 
         auto* pGroupItem = new QTableWidgetItem();
@@ -173,37 +191,49 @@ DlgLinkedTracks::DlgLinkedTracks(QWidget* pParent, Library* pLibrary, TrackId tr
         ++trackCountByType[typeRow.relationType];
     }
     m_pComboBoxLinkedTracksType->addItem(tr("All types (%1)").arg(rows.size()), QString());
-    int selectedTypeIndex = 0;
     for (auto it = trackCountByType.constBegin(); it != trackCountByType.constEnd(); ++it) {
         m_pComboBoxLinkedTracksType->addItem(
                 QStringLiteral("%1 (%2)").arg(it.key()).arg(it.value()), it.key());
-        if (it.key() == s_lastRelationType) {
-            selectedTypeIndex = m_pComboBoxLinkedTracksType->count() - 1;
+    }
+
+    // Opened for one group (from the menu): choose the type and the group of
+    // that group. Without a group all relations are shown.
+    QString selectedType;
+    if (groupId.isValid()) {
+        for (const RelationsDao::TrackRelationRow& groupRow : rows) {
+            if (groupRow.groupId == groupId) {
+                selectedType = groupRow.relationType;
+                break;
+            }
         }
     }
-    const auto applyTypeFilter = [this]() {
-        const QString type = m_pComboBoxLinkedTracksType->currentData().toString();
-        for (int row = 0; row < m_pTableLinkedTracks->rowCount(); ++row) {
-            const QTableWidgetItem* pTypeItem =
-                    m_pTableLinkedTracks->item(row, kColumnRelationType);
-            m_pTableLinkedTracks->setRowHidden(
-                    row, !type.isEmpty() && pTypeItem && pTypeItem->text() != type);
-        }
-    };
+    const int typeIndex = selectedType.isEmpty()
+            ? 0
+            : std::max(0, m_pComboBoxLinkedTracksType->findData(selectedType));
+    m_pComboBoxLinkedTracksType->setCurrentIndex(typeIndex);
+    fillGroupSelector(selectedType.isEmpty() ? QString() : selectedType,
+            (groupId.isValid() && !selectedType.isEmpty()) ? groupId.toVariant() : QVariant());
+    applyFilter();
+
     connect(m_pComboBoxLinkedTracksType,
             QOverload<int>::of(&QComboBox::currentIndexChanged),
             this,
-            [this, applyTypeFilter](int) {
-                s_lastRelationType = m_pComboBoxLinkedTracksType->currentData().toString();
-                applyTypeFilter();
+            [this](int) {
+                fillGroupSelector(m_pComboBoxLinkedTracksType->currentData().toString(),
+                        QVariant());
+                applyFilter();
             });
-    m_pComboBoxLinkedTracksType->setCurrentIndex(selectedTypeIndex);
-    applyTypeFilter();
+    connect(m_pComboBoxLinkedTracksGroup,
+            QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this,
+            [this](int) {
+                applyFilter();
+            });
 
     connect(m_pTableLinkedTracks, &QTableWidget::cellClicked, this, [this](int row, int) {
         QTableWidgetItem* pItem = m_pTableLinkedTracks->item(row, kColumnRelationType);
         if (pItem) {
-            selectInLibrary(TrackId(pItem->data(Qt::UserRole)));
+            selectInLibrary(TrackId(pItem->data(kRoleLinkedTrackId)));
         }
     });
 
@@ -211,6 +241,78 @@ DlgLinkedTracks::DlgLinkedTracks(QWidget* pParent, Library* pLibrary, TrackId tr
         resize(900, 500);
     } else {
         restoreGeometry(s_lastGeometry);
+    }
+}
+
+void DlgLinkedTracks::fillGroupSelector(const QString& type, const QVariant& selectedGroupId) {
+    // The groups of the chosen type (all groups when no type is chosen), with
+    // the number of tracks of every group
+    QStringList groupOrder;
+    QHash<QString, int> countByGroup;
+    QHash<QString, QString> labelByGroup;
+    QHash<QString, QVariant> idByGroup;
+    for (int row = 0; row < m_pTableLinkedTracks->rowCount(); ++row) {
+        const QTableWidgetItem* pTypeItem = m_pTableLinkedTracks->item(row, kColumnRelationType);
+        if (!pTypeItem) {
+            continue;
+        }
+        const QString rowType = pTypeItem->text();
+        if (!type.isEmpty() && rowType != type) {
+            continue;
+        }
+        const QVariant groupId = pTypeItem->data(kRoleGroupId);
+        const QString groupKey = groupId.toString();
+        if (!countByGroup.contains(groupKey)) {
+            const QTableWidgetItem* pCommentItem =
+                    m_pTableLinkedTracks->item(row, kColumnGroupComment);
+            QString label = pCommentItem ? pCommentItem->text() : QString();
+            if (label.isEmpty()) {
+                label = tr("Group %1").arg(groupKey);
+            }
+            // With all types the group is shown with its type
+            if (type.isEmpty()) {
+                label = rowType + QStringLiteral(": ") + label;
+            }
+            groupOrder.append(groupKey);
+            labelByGroup.insert(groupKey, label);
+            idByGroup.insert(groupKey, groupId);
+        }
+        ++countByGroup[groupKey];
+    }
+
+    int totalTracks = 0;
+    for (const QString& groupKey : std::as_const(groupOrder)) {
+        totalTracks += countByGroup.value(groupKey);
+    }
+
+    const QSignalBlocker blocker(m_pComboBoxLinkedTracksGroup);
+    m_pComboBoxLinkedTracksGroup->clear();
+    m_pComboBoxLinkedTracksGroup->addItem(tr("All groups (%1)").arg(totalTracks), QVariant());
+    int selectedIndex = 0;
+    for (const QString& groupKey : std::as_const(groupOrder)) {
+        m_pComboBoxLinkedTracksGroup->addItem(
+                QStringLiteral("%1 (%2)")
+                        .arg(labelByGroup.value(groupKey),
+                                QString::number(countByGroup.value(groupKey))),
+                idByGroup.value(groupKey));
+        if (selectedGroupId.isValid() && groupKey == selectedGroupId.toString()) {
+            selectedIndex = m_pComboBoxLinkedTracksGroup->count() - 1;
+        }
+    }
+    m_pComboBoxLinkedTracksGroup->setCurrentIndex(selectedIndex);
+}
+
+void DlgLinkedTracks::applyFilter() {
+    const QString type = m_pComboBoxLinkedTracksType->currentData().toString();
+    // Empty: all groups
+    const QString groupKey = m_pComboBoxLinkedTracksGroup->currentData().toString();
+    for (int row = 0; row < m_pTableLinkedTracks->rowCount(); ++row) {
+        const QTableWidgetItem* pTypeItem = m_pTableLinkedTracks->item(row, kColumnRelationType);
+        const bool hidden = pTypeItem &&
+                ((!type.isEmpty() && pTypeItem->text() != type) ||
+                        (!groupKey.isEmpty() &&
+                                pTypeItem->data(kRoleGroupId).toString() != groupKey));
+        m_pTableLinkedTracks->setRowHidden(row, hidden);
     }
 }
 
