@@ -95,6 +95,7 @@
 #include "widget/wwidget.h"
 #include "widget/wwidgetgroup.h"
 #include "widget/wwidgetstack.h"
+#include "widget/wwindow.h"
 
 using mixxx::skin::SkinManifest;
 
@@ -666,6 +667,8 @@ QList<QWidget*> LegacySkinParser::parseNode(const QDomElement& node) {
         parseSingletonDefinition(node);
     } else if (nodeName == "SingletonContainer") {
         result = wrapWidget(parseStandardWidget<WSingletonContainer>(node));
+    } else if (nodeName == "Window") {
+        result = wrapWidget(parseWindow(node));
     } else {
         SKIN_WARNING(node,
                 *m_pContext,
@@ -789,6 +792,48 @@ QWidget* LegacySkinParser::parseWidgetGroup(const QDomElement& node) {
     pGroup->Init();
     parseChildren(node, pGroup);
     return pGroup;
+}
+
+// QWidget* LegacySkinParser::parseWindow(const QDomElement& node) {
+//     WWidgetGroup* pWindow = new WWidgetGroup(m_pParent);
+//     pWindow->setWindowFlags(Qt::Window);
+//     pWindow->setWindowTitle("Mixxx Waveforms");
+//     pWindow->show();
+//     setupBaseWidget(node, pWindow);
+//     setupWidget(node, pWindow->toQWidget());
+//     pWindow->setup(node, *m_pContext);
+//     // Note: if we call setupConnections earlier and it sets the visible property
+//     // to true, the style is not applied correctly
+//     setupConnections(node, pWindow);
+//     pWindow->Init();
+//     parseChildren(node, pWindow);
+//     return nullptr;
+// }
+
+QWidget* LegacySkinParser::parseWindow(const QDomElement& node) {
+    // The placeholder is part of the layout of the skin, the window itself is
+    // created by it. See WWindow.
+    WWindow* pWindow = new WWindow(m_pParent, m_pConfig);
+    pWindow->setupWindow(node, *m_pContext);
+
+    // Layout, size policy and style of the node are for the window
+    WWidgetGroup* pContent = pWindow->content();
+    setupBaseWidget(node, pContent);
+    setupWidget(node, pContent->toQWidget());
+    pContent->setup(node, *m_pContext);
+    pContent->Init();
+    // The keyboard shortcuts also work in the window
+    pContent->installEventFilter(m_pKeyboard);
+    parseChildren(node, pContent);
+
+    // The connections of the node (eg the visible control) are for the placeholder
+    setupBaseWidget(node, pWindow);
+    // Note: if we call setupConnections earlier and it sets the visible property
+    // to true, the style is not applied correctly
+    setupConnections(node, pWindow);
+    pWindow->Init();
+    pWindow->setFixedSize(0, 0);
+    return pWindow;
 }
 
 QWidget* LegacySkinParser::parseWidgetStack(const QDomElement& node) {
