@@ -40,7 +40,8 @@ QList<RelationsDao::Relation> RelationsDao::allRelations() const {
     }
 
     FwdSqlQuery query(m_database,
-            QStringLiteral("SELECT * FROM " RELATIONS_TABLE " ORDER BY rel_type"));
+            QStringLiteral("SELECT * FROM " RELATIONS_TABLE
+                           " ORDER BY rel_type COLLATE NOCASE, rel_type "));
     DEBUG_ASSERT(query.isPrepared() && !query.hasError());
 
     if (!query.execPrepared()) {
@@ -613,8 +614,10 @@ QList<RelationsDao::TrackRelationRow> RelationsDao::relationsForTrack(TrackId tr
                     "JOIN library "
                     "  ON library.id = other_track.rgt_track_id "
                     "WHERE self_track.rgt_track_id=:track_id "
-                    "ORDER BY relations.rel_type, relation_groups.id, "
-                    "library.artist, library.title, library.album, library.year"));
+                    "ORDER BY relations.rel_type COLLATE NOCASE, "
+                    "relations.rel_type, relation_groups.id, "
+                    "library.artist, library.title, library.album, "
+                    "library.year"));
 
     DEBUG_ASSERT(query.isPrepared() && !query.hasError());
     query.bindValue(":track_id", trackId.toVariant());

@@ -11,6 +11,7 @@
 #include <QTableWidget>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <algorithm>
 
 #include "library/dao/relationsdao.h"
 #include "library/library.h"
@@ -191,9 +192,22 @@ DlgLinkedTracks::DlgLinkedTracks(QWidget* pParent,
         ++trackCountByType[typeRow.relationType];
     }
     m_pComboBoxLinkedTracksType->addItem(tr("All types (%1)").arg(rows.size()), QString());
-    for (auto it = trackCountByType.constBegin(); it != trackCountByType.constEnd(); ++it) {
+    // for (auto it = trackCountByType.constBegin(); it != trackCountByType.constEnd(); ++it) {
+    //     m_pComboBoxLinkedTracksType->addItem(
+    //             QStringLiteral("%1 (%2)").arg(it.key()).arg(it.value()), it.key());
+    // }
+    //   The types in alphabetical order, ignoring case (CMRT, Color, Composer, COVER)
+    QStringList sortedTypes = trackCountByType.keys();
+    std::sort(sortedTypes.begin(),
+            sortedTypes.end(),
+            [](const QString& a, const QString& b) {
+                return a.compare(b, Qt::CaseInsensitive) < 0;
+            });
+    for (const QString& type : std::as_const(sortedTypes)) {
         m_pComboBoxLinkedTracksType->addItem(
-                QStringLiteral("%1 (%2)").arg(it.key()).arg(it.value()), it.key());
+                QStringLiteral("%1 (%2)")
+                        .arg(type, QString::number(trackCountByType.value(type))),
+                type);
     }
 
     // Opened for one group (from the menu): choose the type and the group of

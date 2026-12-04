@@ -571,6 +571,8 @@ ArtistResolver::ArtistResolver(const QHash<QString, int>& countByCredit) {
         }
     }
 
+    QStringList usable;
+    QStringList known;
     for (auto it = countByCredit.constBegin(); it != countByCredit.constEnd(); ++it) {
         const QString& credit = it.key();
         const QStringList parts = splitCredit(credit);
@@ -590,7 +592,7 @@ ArtistResolver::ArtistResolver(const QHash<QString, int>& countByCredit) {
             entities = names;
             votes = true;
         } else if (names.size() > 1) {
-            QStringList known;
+            known.clear();
             for (const QString& name : std::as_const(names)) {
                 if (standalone.contains(name) && !known.contains(name)) {
                     known.append(name);
@@ -606,7 +608,7 @@ ArtistResolver::ArtistResolver(const QHash<QString, int>& countByCredit) {
             }
         }
 
-        QStringList usable;
+        usable.clear();
         for (const QString& entity : std::as_const(entities)) {
             if (!entity.isEmpty() && !isIgnoredArtist(entity)) {
                 usable.append(entity);
