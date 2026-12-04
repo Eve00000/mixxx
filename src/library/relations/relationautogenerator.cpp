@@ -550,7 +550,7 @@ QString chooseGroupComment(const Rule& rule,
 
     // If the common prefix is shorter than the first word of the most frequent
     // member, the prefix was broken by an accent/diacritic (e.g. "Debranche"
-    // vs "Débranche" -> common prefix "D"). In that case, use the full value
+    // vs "DÃ©branche" -> common prefix "D"). In that case, use the full value
     // of the most frequent member instead.
     if (prefix.size() < firstWordEnd) {
         prefix = best;
