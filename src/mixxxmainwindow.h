@@ -175,13 +175,13 @@ class MixxxMainWindow : public QMainWindow {
 
     std::unique_ptr<NowPlaying> m_pNowPlaying;
 
-    // F11: fill all screens as one big canvas instead of only the current screen.
-    // Returns true when the request was handled, false when the normal full
-    // screen of one screen must be used (only one screen)
-    bool setFullScreenAllScreens(bool toggle);
+    //// F11: fill all screens as one big canvas instead of only the current screen.
+    //// Returns true when the request was handled, false when the normal full
+    //// screen of one screen must be used (only one screen)
+    // bool setFullScreenAllScreens(bool toggle);
 
-    bool m_bFullScreenAllScreens = false;
-    QRect m_geometryBeforeAllScreens;
-    Qt::WindowFlags m_windowFlagsBeforeAllScreens;
-    Qt::WindowStates m_windowStateBeforeAllScreens;
+    // bool m_bFullScreenAllScreens = false;
+    // QRect m_geometryBeforeAllScreens;
+    // Qt::WindowFlags m_windowFlagsBeforeAllScreens;
+    // Qt::WindowStates m_windowStateBeforeAllScreens;
 };

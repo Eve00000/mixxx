@@ -4,9 +4,9 @@
 #include <QCloseEvent>
 #include <QDebug>
 #include <QFileDialog>
-#include <QGuiApplication>
+// #include <QGuiApplication>
 #include <QOpenGLContext>
-#include <QScreen>
+// #include <QScreen>
 #include <QUrl>
 
 #if defined(__LINUX__) && !defined(__ANDROID__)
@@ -463,7 +463,7 @@ MixxxMainWindow::~MixxxMainWindow() {
     cleanUpTrackFileCacheCache(m_pCoreServices->getSettings());
 
     // Do not save the geometry of the window that fills all screens
-    setFullScreenAllScreens(false);
+    // setFullScreenAllScreens(false);
 
     // Save the current window state (position, maximized, etc)
     // Note(ronso0): Unfortunately saveGeometry() also stores the fullscreen state.
@@ -1098,75 +1098,75 @@ void MixxxMainWindow::slotDeveloperToolsClosed() {
     m_pDeveloperToolsDlg = nullptr;
 }
 
-bool MixxxMainWindow::setFullScreenAllScreens(bool toggle) {
-    if (!toggle) {
-        if (!m_bFullScreenAllScreens) {
-            // Not in this mode: the normal full screen code handles it
-            return false;
-        }
-        m_bFullScreenAllScreens = false;
-        setWindowFlags(m_windowFlagsBeforeAllScreens);
-        if (m_windowStateBeforeAllScreens.testFlag(Qt::WindowMaximized)) {
-            showMaximized();
-        } else {
-            setGeometry(m_geometryBeforeAllScreens);
-            showNormal();
-        }
-        emit fullScreenChanged(false);
-        return true;
-    }
-
-    // if (m_bFullScreenAllScreens) {
-    //     return true;
-    // }
-    if (m_bFullScreenAllScreens) {
-        return true;
-    }
-    // One window over all screens is a user choice (Interface preferences, default
-    // on). It cannot work on Wayland (a window cannot be placed or span outputs
-    // there) and not together with a separate skin window: those use the normal
-    // full screen, each window on its own screen.
-    if (!m_pCoreServices->getSettings()->getValue(
-                ConfigKey(QStringLiteral("[Config]"), QStringLiteral("FullScreenAllScreens")),
-                true) ||
-            QGuiApplication::platformName().startsWith(QLatin1String("wayland")) ||
-            !findChildren<WWindow*>().isEmpty()) {
-        return false;
-    }
-
-    const QList<QScreen*> screens = QGuiApplication::screens();
-    if (screens.size() < 2) {
-        // One screen: the normal full screen is the same thing
-        return false;
-    }
-
-    // The rectangle that covers all screens (in the coordinates of the virtual desktop)
-    QRect allScreens;
-    for (const QScreen* pScreen : screens) {
-        allScreens = allScreens.united(pScreen->geometry());
-    }
-
-    m_geometryBeforeAllScreens = geometry();
-    m_windowFlagsBeforeAllScreens = windowFlags();
-    m_windowStateBeforeAllScreens = windowState();
-    m_bFullScreenAllScreens = true;
-
-    // Changing the window flags hides the window: set everything, then show it
-    setWindowFlags(m_windowFlagsBeforeAllScreens | Qt::FramelessWindowHint);
-    setWindowState(windowState() & ~(Qt::WindowMaximized | Qt::WindowFullScreen));
-    setGeometry(allScreens);
-    show();
-    raise();
-    activateWindow();
-    emit fullScreenChanged(true);
-    return true;
-}
+// bool MixxxMainWindow::setFullScreenAllScreens(bool toggle) {
+//     if (!toggle) {
+//         if (!m_bFullScreenAllScreens) {
+//             // Not in this mode: the normal full screen code handles it
+//             return false;
+//         }
+//         m_bFullScreenAllScreens = false;
+//         setWindowFlags(m_windowFlagsBeforeAllScreens);
+//         if (m_windowStateBeforeAllScreens.testFlag(Qt::WindowMaximized)) {
+//             showMaximized();
+//         } else {
+//             setGeometry(m_geometryBeforeAllScreens);
+//             showNormal();
+//         }
+//         emit fullScreenChanged(false);
+//         return true;
+//     }
+//
+//     // if (m_bFullScreenAllScreens) {
+//     //     return true;
+//     // }
+//     if (m_bFullScreenAllScreens) {
+//         return true;
+//     }
+//     // One window over all screens is a user choice (Interface preferences, default
+//     // on). It cannot work on Wayland (a window cannot be placed or span outputs
+//     // there) and not together with a separate skin window: those use the normal
+//     // full screen, each window on its own screen.
+//     if (!m_pCoreServices->getSettings()->getValue(
+//                 ConfigKey(QStringLiteral("[Config]"), QStringLiteral("FullScreenAllScreens")),
+//                 true) ||
+//             QGuiApplication::platformName().startsWith(QLatin1String("wayland")) ||
+//             !findChildren<WWindow*>().isEmpty()) {
+//         return false;
+//     }
+//
+//     const QList<QScreen*> screens = QGuiApplication::screens();
+//     if (screens.size() < 2) {
+//         // One screen: the normal full screen is the same thing
+//         return false;
+//     }
+//
+//     // The rectangle that covers all screens (in the coordinates of the virtual desktop)
+//     QRect allScreens;
+//     for (const QScreen* pScreen : screens) {
+//         allScreens = allScreens.united(pScreen->geometry());
+//     }
+//
+//     m_geometryBeforeAllScreens = geometry();
+//     m_windowFlagsBeforeAllScreens = windowFlags();
+//     m_windowStateBeforeAllScreens = windowState();
+//     m_bFullScreenAllScreens = true;
+//
+//     // Changing the window flags hides the window: set everything, then show it
+//     setWindowFlags(m_windowFlagsBeforeAllScreens | Qt::FramelessWindowHint);
+//     setWindowState(windowState() & ~(Qt::WindowMaximized | Qt::WindowFullScreen));
+//     setGeometry(allScreens);
+//     show();
+//     raise();
+//     activateWindow();
+//     emit fullScreenChanged(true);
+//     return true;
+// }
 
 void MixxxMainWindow::slotViewFullScreen(bool toggle) {
     // F11 fills all screens as one big canvas when there is more than one screen
-    if (setFullScreenAllScreens(toggle)) {
-        return;
-    }
+    // if (setFullScreenAllScreens(toggle)) {
+    //    return;
+    //}
     if (isFullScreen() == toggle) {
         return;
     }

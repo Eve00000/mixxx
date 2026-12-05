@@ -1,14 +1,23 @@
 #include "widget/wwindow.h"
 
+#include <QDebug>
 #include <QDomNode>
 #include <QEvent>
-#include <QGuiApplication>
+// #include <QGuiApplication>
+#include <QOpenGLContext>
 #include <QScreen>
 #include <QShowEvent>
 #include <QTimer>
 #include <QWindow>
 #include <algorithm>
 #include <utility>
+
+#ifdef MIXXX_USE_QOPENGL
+#include <QGuiApplication>
+
+#include "widget/tooltipqopengl.h"
+#include "widget/winitialglwidget.h"
+#endif
 
 #include "moc_wwindow.cpp"
 #include "skin/legacy/skincontext.h"

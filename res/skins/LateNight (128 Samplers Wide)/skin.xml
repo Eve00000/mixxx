@@ -119,6 +119,7 @@
       <!-- Normal layout: waveforms in a separate column -->
       <attribute config_key="[Skin],normal_layout_waveforms_separate">0</attribute>
       <attribute config_key="[Skin],normal_layout_waveforms_right">0</attribute>
+      <attribute config_key="[Skin],normal_layout_waveforms_separate_window">0</attribute>
 
       <!-- Disable hidden effect routing Buttons -->
       <attribute persist="false" config_key="[EffectRack1_EffectUnit1],group_[MasterOutput]_enable">0</attribute>
@@ -526,37 +527,30 @@
         <!-- Layout switcher -->
         <WidgetStack currentpage="[Skin],show_wide_layout">
           <Children>
-            <!-- Normal layout (original) begin  -->
+            <!-- Normal layout (original) begin -->
             <WidgetStack currentpage="[Skin],normal_layout_waveforms_separate">
               <Children>
 
                 <!-- ========================================================= -->
-                <!-- PAGE 0: current normal layout (waveforms stacked on top) -->
+                <!-- PAGE 0: separate = 0  ->  waveforms stacked on top         -->
                 <!-- ========================================================= -->
                 <WidgetGroup>
                   <Layout>vertical</Layout>
                   <SizePolicy>me,me</SizePolicy>
                   <Children>
-                    <!-- regular/maximized library  |  skin settings menu -->
                     <Template src="skins:LateNight (128 Samplers Wide)/toolbar.xml"/>
                     <WidgetGroup>
                       <Layout>horizontal</Layout>
                       <SizePolicy>me,me</SizePolicy>
                       <Children>
-                        <!-- regular or maximized library -->
                         <WidgetStack currentpage="[Skin],show_maximized_library">
                           <Children>
-                            <!-- regular/maximized library  |  skin settings menu -->
                             <WidgetGroup>
                               <Layout>horizontal</Layout>
                               <SizePolicy>me,me</SizePolicy>
                               <Children>
-                                <!-- regular or maximized library -->
                                 <WidgetStack currentpage="[Skin],show_maximized_library">
                                   <Children>
-                                    <!-- Waveforms, Decks, Effects... /  Library
-                                       This view needs to be set up first because it instantiates
-                                       the mini deck Singletons we need in maximized library view. -->
                                     <Splitter>
                                       <ObjectName>WaveformSplitter</ObjectName>
                                       <Orientation>vertical</Orientation>
@@ -565,7 +559,6 @@
                                       <SplitSizesConfigKey>[Skin],stackedWaveforms_splitSize</SplitSizesConfigKey>
                                       <Collapsible>0,0</Collapsible>
                                       <Children>
-
                                         <WidgetGroup>
                                           <Layout>vertical</Layout>
                                           <SizePolicy>me,me</SizePolicy>
@@ -584,7 +577,6 @@
                                           <SizePolicy>me,me</SizePolicy>
                                           <Children>
                                             <WidgetGroup>
-                                              <!-- Top spacer when waveforms are hidden -->
                                               <ObjectName>ToolbarDeckSpacer</ObjectName>
                                               <Connection>
                                                 <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
@@ -594,8 +586,6 @@
                                                 <BindProperty>visible</BindProperty>
                                               </Connection>
                                             </WidgetGroup>
-                                            <!-- ToolbarDeckSpacer -->
-
                                             <WidgetGroup>
                                               <Layout>horizontal</Layout>
                                               <SizePolicy>me,max</SizePolicy>
@@ -605,27 +595,21 @@
                                                 <Template src="skins:LateNight/decks/decks_right.xml"/>
                                               </Children>
                                             </WidgetGroup>
-
                                             <Template src="skins:LateNight/fx_rack.xml"/>
                                             <Template src="skins:LateNight (128 Samplers Wide)/samplers_rack.xml"/>
                                             <Template src="skins:LateNight/mic_aux_rack.xml"/>
-
                                             <SingletonContainer>
                                               <ObjectName>LibrarySingleton</ObjectName>
                                             </SingletonContainer>
                                           </Children>
                                         </WidgetGroup>
-
                                       </Children>
                                     </Splitter>
-                                    <!-- Decks, Effects, Samplers, Mic/Aux, Library -->
 
-                                    <!-- Maximized Library & mini decks only -->
                                     <WidgetGroup trigger="[Skin],show_maximized_library" on_hide_select="0">
                                       <Layout>vertical</Layout>
                                       <SizePolicy>me,me</SizePolicy>
                                       <Children>
-
                                         <WidgetGroup>
                                           <Layout>horizontal</Layout>
                                           <SizePolicy>me,max</SizePolicy>
@@ -638,486 +622,526 @@
                                             <BindProperty>visible</BindProperty>
                                           </Connection>
                                         </WidgetGroup>
-
                                         <SingletonContainer>
                                           <ObjectName>LibrarySingleton</ObjectName>
                                         </SingletonContainer>
                                       </Children>
                                     </WidgetGroup>
-                                    <!-- Maximized Library & mini decks only -->
-
                                   </Children>
                                 </WidgetStack>
-
                               </Children>
                             </WidgetGroup>
-                            <!-- regular/maximized library + skin settings menu -->
                           </Children>
                         </WidgetStack>
                         <Template src="skins:LateNight (128 Samplers Wide)/skin_settings.xml"/>
-
-
                       </Children>
                     </WidgetGroup>
-                    <!-- regular/maximized library + skin settings menu -->
                   </Children>
                 </WidgetGroup>
                 <!-- PAGE 0 end -->
 
+
                 <!-- ========================================================= -->
-                <!-- PAGE 1: normal layout with waveforms in a separate column -->
+                <!-- PAGE 1: separate = 1  ->  Stack B decides column vs window -->
                 <!-- ========================================================= -->
-                <WidgetGroup>
-                  <Layout>vertical</Layout>
-                  <SizePolicy>me,me</SizePolicy>
+                <WidgetStack currentpage="[Skin],normal_layout_waveforms_separate_window">
                   <Children>
 
-                    <WidgetGroup>
-                      <Layout>horizontal</Layout>
-                      <SizePolicy>me,me</SizePolicy>
+                    <!-- ======================================================= -->
+                    <!-- Stack B PAGE 0: separate_window = 0  ->  waveforms in a column -->
+                    <!-- Stack C decides left/right                              -->
+                    <!-- ======================================================= -->
+                    <WidgetStack currentpage="[Skin],normal_layout_waveforms_right">
                       <Children>
 
-                        <WidgetStack currentpage="[Skin],normal_layout_waveforms_right">
+                        <!-- Stack C PAGE 0: waveforms LEFT -->
+                        <Splitter>
+                          <ObjectName>NormalLayoutSplitter</ObjectName>
+                          <Orientation>horizontal</Orientation>
+                          <SizePolicy>me,me</SizePolicy>
+                          <SplitSizes>30,70</SplitSizes>
+                          <Collapsible>0,0</Collapsible>
                           <Children>
 
-                            <!-- ============================================================ -->
-                            <!-- PAGE 0 (DEFAULT): waveforms LEFT -->
-                            <!-- ============================================================ -->
-                            <Splitter>
-                              <ObjectName>NormalLayoutSplitter</ObjectName>
-                              <Orientation>horizontal</Orientation>
+                            <WidgetGroup>
+                              <Layout>vertical</Layout>
                               <SizePolicy>me,me</SizePolicy>
-                              <SplitSizes>30,70</SplitSizes>
-                              <Collapsible>0,0</Collapsible>
                               <Children>
-
-                                <!-- waveforms column (left) -->
-                                <WidgetGroup>
-                                  <Layout>vertical</Layout>
+                                <Splitter>
+                                  <ObjectName>WaveformPanelHeightSplitter_Left</ObjectName>
+                                  <Orientation>vertical</Orientation>
                                   <SizePolicy>me,me</SizePolicy>
+                                  <SplitSizes>70,30</SplitSizes>
+                                  <Collapsible>0,0</Collapsible>
                                   <Children>
-                                    <Splitter>
-                                      <ObjectName>WaveformPanelHeightSplitter</ObjectName>
-                                      <Orientation>vertical</Orientation>
-                                      <SizePolicy>me,me</SizePolicy>
-                                      <SplitSizes>70,30</SplitSizes>
-                                      <Collapsible>0,0</Collapsible>
-                                      <Children>
-
-                                        <WidgetGroup>
-                                          <Layout>vertical</Layout>
-                                          <SizePolicy>me,min</SizePolicy>
-                                          <Children>
-                                            <Template src="skins:LateNight/waveforms_container.xml"/>
-                                          </Children>
-                                        </WidgetGroup>
-
-                                        <WidgetGroup>
-                                          <Layout>vertical</Layout>
-                                          <SizePolicy>me,me</SizePolicy>
-                                        </WidgetGroup>
-
-                                      </Children>
-                                    </Splitter>
-                                  </Children>
-                                  <Connection>
-                                    <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
-                                    <BindProperty>visible</BindProperty>
-                                  </Connection>
-                                </WidgetGroup>
-
-                                <!-- controls side: toolbar on top, then (library stack | settings) -->
-                                <WidgetGroup>
-                                  <Layout>vertical</Layout>
-                                  <SizePolicy>me,me</SizePolicy>
-                                  <Children>
-
-                                    <Template src="skins:LateNight (128 Samplers Wide)/toolbar.xml"/>
-
                                     <WidgetGroup>
-                                      <Layout>horizontal</Layout>
-                                      <SizePolicy>me,me</SizePolicy>
-                                      <Children>
-
-                                        <WidgetStack currentpage="[Skin],show_maximized_library">
-                                          <Children>
-
-                                            <!-- regular library: controls + library column -->
-                                            <WidgetGroup>
-                                              <ObjectName>DecksMixerContainer</ObjectName>
-                                              <Layout>vertical</Layout>
-                                              <SizePolicy>me,me</SizePolicy>
-                                              <Children>
-
-                                                <WidgetGroup>
-                                                  <ObjectName>ToolbarDeckSpacer</ObjectName>
-                                                  <Connection>
-                                                    <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
-                                                    <Transform>
-                                                      <Not/>
-                                                    </Transform>
-                                                    <BindProperty>visible</BindProperty>
-                                                  </Connection>
-                                                </WidgetGroup>
-
-                                                <WidgetGroup>
-                                                  <Layout>horizontal</Layout>
-                                                  <SizePolicy>me,max</SizePolicy>
-                                                  <Children>
-                                                    <Template src="skins:LateNight/decks/decks_left.xml"/>
-                                                    <Template src="skins:LateNight/mixer.xml"/>
-                                                    <Template src="skins:LateNight/decks/decks_right.xml"/>
-                                                  </Children>
-                                                </WidgetGroup>
-
-                                                <Template src="skins:LateNight/wide_fx_rack.xml"/>
-                                                <Template src="skins:LateNight (128 Samplers Wide)/wide_samplers_rack.xml"/>
-                                                <Template src="skins:LateNight/mic_aux_rack.xml"/>
-
-                                                <WidgetGroup>
-                                                  <Layout>vertical</Layout>
-                                                  <SizePolicy>me,me</SizePolicy>
-                                                  <Children>
-                                                    <SingletonContainer>
-                                                      <ObjectName>LibrarySingleton</ObjectName>
-                                                    </SingletonContainer>
-                                                  </Children>
-                                                </WidgetGroup>
-
-                                              </Children>
-                                            </WidgetGroup>
-
-                                            <!-- maximized library + mini decks -->
-                                            <WidgetGroup>
-                                              <Layout>vertical</Layout>
-                                              <SizePolicy>me,me</SizePolicy>
-                                              <Children>
-
-                                                <WidgetGroup>
-                                                  <Layout>horizontal</Layout>
-                                                  <SizePolicy>me,max</SizePolicy>
-                                                  <Children>
-                                                    <Template src="skins:LateNight/decks/decks_left_mini.xml"/>
-                                                    <Template src="skins:LateNight/decks/decks_right_mini.xml"/>
-                                                  </Children>
-                                                  <Connection>
-                                                    <ConfigKey persist="true">[LateNight],max_lib_show_decks</ConfigKey>
-                                                    <BindProperty>visible</BindProperty>
-                                                  </Connection>
-                                                </WidgetGroup>
-
-                                                <SingletonContainer>
-                                                  <ObjectName>LibrarySingleton</ObjectName>
-                                                </SingletonContainer>
-                                              </Children>
-                                            </WidgetGroup>
-
-                                          </Children>
-                                        </WidgetStack>
-
-                                        <!-- settings pane -->
-                                        <Template src="skins:LateNight (128 Samplers Wide)/skin_settings.xml"/>
-
-                                      </Children>
-                                    </WidgetGroup>
-
-                                  </Children>
-                                </WidgetGroup>
-
-                              </Children>
-                            </Splitter>
-                            <!-- end PAGE 0 (waveforms left) -->
-
-                            <!-- ============================================================ --><!--
-                            --><!-- PAGE 1: waveforms RIGHT --><!--
-                            --><!-- ============================================================ --><!--
-                            <Splitter>
-                              <ObjectName>NormalLayoutSplitter_Right</ObjectName>
-                              <Orientation>horizontal</Orientation>
-                              <SizePolicy>me,me</SizePolicy>
-                              <SplitSizes>70,30</SplitSizes>
-                              <Collapsible>0,0</Collapsible>
-                              <Children>
-
-                                --><!-- controls side: toolbar on top, then (library stack | settings) --><!--
-                                <WidgetGroup>
-                                  <Layout>vertical</Layout>
-                                  <SizePolicy>me,me</SizePolicy>
-                                  <Children>
-
-                                    <Template src="skins:LateNight (128 Samplers Wide)/toolbar.xml"/>
-
-                                    <WidgetGroup>
-                                      <Layout>horizontal</Layout>
-                                      <SizePolicy>me,me</SizePolicy>
-                                      <Children>
-
-                                        <WidgetStack currentpage="[Skin],show_maximized_library">
-                                          <Children>
-
-                                            --><!-- regular library: controls + library column --><!--
-                                            <WidgetGroup>
-                                              <ObjectName>DecksMixerContainer_Right</ObjectName>
-                                              <Layout>vertical</Layout>
-                                              <SizePolicy>me,me</SizePolicy>
-                                              <Children>
-
-                                                <WidgetGroup>
-                                                  <ObjectName>ToolbarDeckSpacer_Right</ObjectName>
-                                                  <Connection>
-                                                    <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
-                                                    <Transform>
-                                                      <Not/>
-                                                    </Transform>
-                                                    <BindProperty>visible</BindProperty>
-                                                  </Connection>
-                                                </WidgetGroup>
-
-                                                <WidgetGroup>
-                                                  <Layout>horizontal</Layout>
-                                                  <SizePolicy>me,max</SizePolicy>
-                                                  <Children>
-                                                    <Template src="skins:LateNight/decks/decks_left.xml"/>
-                                                    <Template src="skins:LateNight/mixer.xml"/>
-                                                    <Template src="skins:LateNight/decks/decks_right.xml"/>
-                                                  </Children>
-                                                </WidgetGroup>
-
-                                                <Template src="skins:LateNight/wide_fx_rack.xml"/>
-                                                <Template src="skins:LateNight (128 Samplers Wide)/wide_samplers_rack.xml"/>
-                                                <Template src="skins:LateNight/mic_aux_rack.xml"/>
-
-                                                <WidgetGroup>
-                                                  <Layout>vertical</Layout>
-                                                  <SizePolicy>me,me</SizePolicy>
-                                                  <Children>
-                                                    <SingletonContainer>
-                                                      <ObjectName>LibrarySingleton</ObjectName>
-                                                    </SingletonContainer>
-                                                  </Children>
-                                                </WidgetGroup>
-
-                                              </Children>
-                                            </WidgetGroup>
-
-                                            --><!-- maximized library + mini decks --><!--
-                                            <WidgetGroup>
-                                              <Layout>vertical</Layout>
-                                              <SizePolicy>me,me</SizePolicy>
-                                              <Children>
-
-                                                <WidgetGroup>
-                                                  <Layout>horizontal</Layout>
-                                                  <SizePolicy>me,max</SizePolicy>
-                                                  <Children>
-                                                    <Template src="skins:LateNight/decks/decks_left_mini.xml"/>
-                                                    <Template src="skins:LateNight/decks/decks_right_mini.xml"/>
-                                                  </Children>
-                                                  <Connection>
-                                                    <ConfigKey persist="true">[LateNight],max_lib_show_decks</ConfigKey>
-                                                    <BindProperty>visible</BindProperty>
-                                                  </Connection>
-                                                </WidgetGroup>
-
-                                                <SingletonContainer>
-                                                  <ObjectName>LibrarySingleton</ObjectName>
-                                                </SingletonContainer>
-                                              </Children>
-                                            </WidgetGroup>
-
-                                          </Children>
-                                        </WidgetStack>
-
-                                        --><!-- settings pane --><!--
-                                        <Template src="skins:LateNight (128 Samplers Wide)/skin_settings.xml"/>
-
-                                      </Children>
-                                    </WidgetGroup>
-
-                                  </Children>
-                                </WidgetGroup>
-
-                                --><!-- waveforms column (right) --><!--
-                                <WidgetGroup>
-                                  <Layout>vertical</Layout>
-                                  <SizePolicy>me,me</SizePolicy>
-                                  <Children>
-                                    <Splitter>
-                                      <ObjectName>WaveformPanelHeightSplitter</ObjectName>
-                                      <Orientation>vertical</Orientation>
-                                      <SizePolicy>me,me</SizePolicy>
-                                      <SplitSizes>70,30</SplitSizes>
-                                      <Collapsible>0,0</Collapsible>
-                                      <Children>
-
-                                        <WidgetGroup>
-                                          <Layout>vertical</Layout>
-                                          <SizePolicy>me,min</SizePolicy>
-                                          <Children>
-                                            <Template src="skins:LateNight/waveforms_container.xml"/>
-                                          </Children>
-                                        </WidgetGroup>
-
-                                        <WidgetGroup>
-                                          <Layout>vertical</Layout>
-                                          <SizePolicy>me,me</SizePolicy>
-                                        </WidgetGroup>
-
-                                      </Children>
-                                    </Splitter>
-                                  </Children>
-                                  <Connection>
-                                    <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
-                                    <BindProperty>visible</BindProperty>
-                                  </Connection>
-                                </WidgetGroup>
-
-                              </Children>
-                            </Splitter>
-                            --><!-- end PAGE 1 (waveforms right) -->
-
-                            <!-- ============================================================ -->
-                            <!-- PAGE 2 (waveforms floating window) -->
-                            <!-- ============================================================ -->
-                            <Splitter>
-                              <ObjectName>NormalLayoutSplitter</ObjectName>
-                              <Orientation>horizontal</Orientation>
-                              <SizePolicy>me,me</SizePolicy>
-                              <SplitSizes>30,70</SplitSizes>
-                              <Collapsible>0,0</Collapsible>
-                              <Children>
-
-                                <!-- controls side: toolbar on top, then (library stack | settings) -->
-                                <WidgetGroup>
-                                  <Layout>vertical</Layout>
-                                  <SizePolicy>me,me</SizePolicy>
-                                  <Children>
-
-                                    <Template src="skins:LateNight (128 Samplers Wide)/toolbar.xml"/>
-
-                                    <WidgetGroup>
-                                      <Layout>horizontal</Layout>
-                                      <SizePolicy>me,me</SizePolicy>
-                                      <Children>
-
-                                        <WidgetStack currentpage="[Skin],show_maximized_library">
-                                          <Children>
-
-                                            <!-- regular library: controls + library column -->
-                                            <WidgetGroup>
-                                              <ObjectName>DecksMixerContainer</ObjectName>
-                                              <Layout>vertical</Layout>
-                                              <SizePolicy>me,me</SizePolicy>
-                                              <Children>
-
-                                                <WidgetGroup>
-                                                  <ObjectName>ToolbarDeckSpacer</ObjectName>
-                                                  <Connection>
-                                                    <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
-                                                    <Transform>
-                                                      <Not/>
-                                                    </Transform>
-                                                    <BindProperty>visible</BindProperty>
-                                                  </Connection>
-                                                </WidgetGroup>
-
-                                                <WidgetGroup>
-                                                  <Layout>horizontal</Layout>
-                                                  <SizePolicy>me,max</SizePolicy>
-                                                  <Children>
-                                                    <Template src="skins:LateNight/decks/decks_left.xml"/>
-                                                    <Template src="skins:LateNight/mixer.xml"/>
-                                                    <Template src="skins:LateNight/decks/decks_right.xml"/>
-                                                  </Children>
-                                                </WidgetGroup>
-
-                                                <Template src="skins:LateNight/wide_fx_rack.xml"/>
-                                                <Template src="skins:LateNight (128 Samplers Wide)/wide_samplers_rack.xml"/>
-                                                <Template src="skins:LateNight/mic_aux_rack.xml"/>
-
-                                                <WidgetGroup>
-                                                  <Layout>vertical</Layout>
-                                                  <SizePolicy>me,me</SizePolicy>
-                                                  <Children>
-                                                    <SingletonContainer>
-                                                      <ObjectName>LibrarySingleton</ObjectName>
-                                                    </SingletonContainer>
-                                                  </Children>
-                                                </WidgetGroup>
-
-                                              </Children>
-                                            </WidgetGroup>
-
-                                            <!-- maximized library + mini decks -->
-                                            <WidgetGroup>
-                                              <Layout>vertical</Layout>
-                                              <SizePolicy>me,me</SizePolicy>
-                                              <Children>
-
-                                                <WidgetGroup>
-                                                  <Layout>horizontal</Layout>
-                                                  <SizePolicy>me,max</SizePolicy>
-                                                  <Children>
-                                                    <Template src="skins:LateNight/decks/decks_left_mini.xml"/>
-                                                    <Template src="skins:LateNight/decks/decks_right_mini.xml"/>
-                                                  </Children>
-                                                  <Connection>
-                                                    <ConfigKey persist="true">[LateNight],max_lib_show_decks</ConfigKey>
-                                                    <BindProperty>visible</BindProperty>
-                                                  </Connection>
-                                                </WidgetGroup>
-
-                                                <SingletonContainer>
-                                                  <ObjectName>LibrarySingleton</ObjectName>
-                                                </SingletonContainer>
-                                              </Children>
-                                            </WidgetGroup>
-
-                                          </Children>
-                                        </WidgetStack>
-
-                                        <!-- settings pane -->
-                                        <Template src="skins:LateNight (128 Samplers Wide)/skin_settings.xml"/>
-
-                                      </Children>
-                                    </WidgetGroup>
-
-                                    <!-- PAGE 2: waveforms in a separate window (own screen), controls and library here -->
-                                    <Window>
-                                      <ObjectName>WaveformWindow</ObjectName>
-                                      <Title>Mixxx Waveforms</Title>
                                       <Layout>vertical</Layout>
-                                      <SizePolicy>me,me</SizePolicy>
+                                      <SizePolicy>me,min</SizePolicy>
                                       <Children>
                                         <Template src="skins:LateNight/waveforms_container.xml"/>
                                       </Children>
+                                    </WidgetGroup>
+                                    <WidgetGroup>
+                                      <Layout>vertical</Layout>
+                                      <SizePolicy>me,me</SizePolicy>
+                                    </WidgetGroup>
+                                  </Children>
+                                </Splitter>
+                              </Children>
+                              <Connection>
+                                <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                <BindProperty>visible</BindProperty>
+                              </Connection>
+                            </WidgetGroup>
+
+                            <WidgetGroup>
+                              <Layout>vertical</Layout>
+                              <SizePolicy>me,me</SizePolicy>
+                              <Children>
+                                <Template src="skins:LateNight (128 Samplers Wide)/toolbar.xml"/>
+                                <WidgetGroup>
+                                  <Layout>horizontal</Layout>
+                                  <SizePolicy>me,me</SizePolicy>
+                                  <Children>
+                                    <WidgetStack currentpage="[Skin],show_maximized_library">
+                                      <Children>
+                                        <WidgetGroup>
+                                          <ObjectName>DecksMixerContainer</ObjectName>
+                                          <Layout>vertical</Layout>
+                                          <SizePolicy>me,me</SizePolicy>
+                                          <Children>
+                                            <WidgetGroup>
+                                              <ObjectName>ToolbarDeckSpacer</ObjectName>
+                                              <Connection>
+                                                <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                                <Transform>
+                                                  <Not/>
+                                                </Transform>
+                                                <BindProperty>visible</BindProperty>
+                                              </Connection>
+                                            </WidgetGroup>
+                                            <WidgetGroup>
+                                              <Layout>horizontal</Layout>
+                                              <SizePolicy>me,max</SizePolicy>
+                                              <Children>
+                                                <Template src="skins:LateNight/decks/decks_left.xml"/>
+                                                <Template src="skins:LateNight/mixer.xml"/>
+                                                <Template src="skins:LateNight/decks/decks_right.xml"/>
+                                              </Children>
+                                            </WidgetGroup>
+                                            <Template src="skins:LateNight/wide_fx_rack.xml"/>
+                                            <Template src="skins:LateNight (128 Samplers Wide)/wide_samplers_rack.xml"/>
+                                            <Template src="skins:LateNight/mic_aux_rack.xml"/>
+                                            <WidgetGroup>
+                                              <Layout>vertical</Layout>
+                                              <SizePolicy>me,me</SizePolicy>
+                                              <Children>
+                                                <SingletonContainer>
+                                                  <ObjectName>LibrarySingleton</ObjectName>
+                                                </SingletonContainer>
+                                              </Children>
+                                            </WidgetGroup>
+                                          </Children>
+                                        </WidgetGroup>
+
+                                        <WidgetGroup>
+                                          <Layout>vertical</Layout>
+                                          <SizePolicy>me,me</SizePolicy>
+                                          <Children>
+                                            <WidgetGroup>
+                                              <Layout>horizontal</Layout>
+                                              <SizePolicy>me,max</SizePolicy>
+                                              <Children>
+                                                <Template src="skins:LateNight/decks/decks_left_mini.xml"/>
+                                                <Template src="skins:LateNight/decks/decks_right_mini.xml"/>
+                                              </Children>
+                                              <Connection>
+                                                <ConfigKey persist="true">[LateNight],max_lib_show_decks</ConfigKey>
+                                                <BindProperty>visible</BindProperty>
+                                              </Connection>
+                                            </WidgetGroup>
+                                            <SingletonContainer>
+                                              <ObjectName>LibrarySingleton</ObjectName>
+                                            </SingletonContainer>
+                                          </Children>
+                                        </WidgetGroup>
+                                      </Children>
+                                    </WidgetStack>
+                                    <Template src="skins:LateNight (128 Samplers Wide)/skin_settings.xml"/>
+                                  </Children>
+                                </WidgetGroup>
+                              </Children>
+                            </WidgetGroup>
+
+                          </Children>
+                        </Splitter>
+                        <!-- end Stack C PAGE 0 (waveforms left) -->
+
+                        <!-- Stack C PAGE 1: waveforms RIGHT -->
+                        <Splitter>
+                          <ObjectName>NormalLayoutSplitter_Right</ObjectName>
+                          <Orientation>horizontal</Orientation>
+                          <SizePolicy>me,me</SizePolicy>
+                          <SplitSizes>70,30</SplitSizes>
+                          <Collapsible>0,0</Collapsible>
+                          <Children>
+
+                            <WidgetGroup>
+                              <Layout>vertical</Layout>
+                              <SizePolicy>me,me</SizePolicy>
+                              <Children>
+                                <Template src="skins:LateNight (128 Samplers Wide)/toolbar.xml"/>
+                                <WidgetGroup>
+                                  <Layout>horizontal</Layout>
+                                  <SizePolicy>me,me</SizePolicy>
+                                  <Children>
+                                    <WidgetStack currentpage="[Skin],show_maximized_library">
+                                      <Children>
+                                        <WidgetGroup>
+                                          <ObjectName>DecksMixerContainer_Right</ObjectName>
+                                          <Layout>vertical</Layout>
+                                          <SizePolicy>me,me</SizePolicy>
+                                          <Children>
+                                            <WidgetGroup>
+                                              <ObjectName>ToolbarDeckSpacer_Right</ObjectName>
+                                              <Connection>
+                                                <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                                <Transform>
+                                                  <Not/>
+                                                </Transform>
+                                                <BindProperty>visible</BindProperty>
+                                              </Connection>
+                                            </WidgetGroup>
+                                            <WidgetGroup>
+                                              <Layout>horizontal</Layout>
+                                              <SizePolicy>me,max</SizePolicy>
+                                              <Children>
+                                                <Template src="skins:LateNight/decks/decks_left.xml"/>
+                                                <Template src="skins:LateNight/mixer.xml"/>
+                                                <Template src="skins:LateNight/decks/decks_right.xml"/>
+                                              </Children>
+                                            </WidgetGroup>
+                                            <Template src="skins:LateNight/wide_fx_rack.xml"/>
+                                            <Template src="skins:LateNight (128 Samplers Wide)/wide_samplers_rack.xml"/>
+                                            <Template src="skins:LateNight/mic_aux_rack.xml"/>
+                                            <WidgetGroup>
+                                              <Layout>vertical</Layout>
+                                              <SizePolicy>me,me</SizePolicy>
+                                              <Children>
+                                                <SingletonContainer>
+                                                  <ObjectName>LibrarySingleton</ObjectName>
+                                                </SingletonContainer>
+                                              </Children>
+                                            </WidgetGroup>
+                                          </Children>
+                                        </WidgetGroup>
+
+                                        <WidgetGroup>
+                                          <Layout>vertical</Layout>
+                                          <SizePolicy>me,me</SizePolicy>
+                                          <Children>
+                                            <WidgetGroup>
+                                              <Layout>horizontal</Layout>
+                                              <SizePolicy>me,max</SizePolicy>
+                                              <Children>
+                                                <Template src="skins:LateNight/decks/decks_left_mini.xml"/>
+                                                <Template src="skins:LateNight/decks/decks_right_mini.xml"/>
+                                              </Children>
+                                              <Connection>
+                                                <ConfigKey persist="true">[LateNight],max_lib_show_decks</ConfigKey>
+                                                <BindProperty>visible</BindProperty>
+                                              </Connection>
+                                            </WidgetGroup>
+                                            <SingletonContainer>
+                                              <ObjectName>LibrarySingleton</ObjectName>
+                                            </SingletonContainer>
+                                          </Children>
+                                        </WidgetGroup>
+                                      </Children>
+                                    </WidgetStack>
+                                    <Template src="skins:LateNight (128 Samplers Wide)/skin_settings.xml"/>
+                                  </Children>
+                                </WidgetGroup>
+                              </Children>
+                            </WidgetGroup>
+
+                            <WidgetGroup>
+                              <Layout>vertical</Layout>
+                              <SizePolicy>me,me</SizePolicy>
+                              <Children>
+                                <Splitter>
+                                  <ObjectName>WaveformPanelHeightSplitter_Right</ObjectName>
+                                  <Orientation>vertical</Orientation>
+                                  <SizePolicy>me,me</SizePolicy>
+                                  <SplitSizes>70,30</SplitSizes>
+                                  <Collapsible>0,0</Collapsible>
+                                  <Children>
+                                    <WidgetGroup>
+                                      <Layout>vertical</Layout>
+                                      <SizePolicy>me,min</SizePolicy>
+                                      <Children>
+                                        <Template src="skins:LateNight/waveforms_container.xml"/>
+                                      </Children>
+                                    </WidgetGroup>
+                                    <WidgetGroup>
+                                      <Layout>vertical</Layout>
+                                      <SizePolicy>me,me</SizePolicy>
+                                    </WidgetGroup>
+                                  </Children>
+                                </Splitter>
+                              </Children>
+                              <Connection>
+                                <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                <BindProperty>visible</BindProperty>
+                              </Connection>
+                            </WidgetGroup>
+
+                          </Children>
+                        </Splitter>
+                        <!-- end Stack C PAGE 1 (waveforms right) -->
+
+                      </Children>
+                    </WidgetStack>
+                    <!-- end Stack B PAGE 0 -->
+
+
+                    <!-- ======================================================= --><!--
+                    --><!-- Stack B PAGE 1: separate_window = 1  ->  floating window --><!--
+                    --><!-- Window is a sibling of the Splitter, NOT a Splitter pane --><!--
+                    --><!-- ======================================================= --><!--
+                    <WidgetGroup>
+                      <Layout>vertical</Layout>
+                      <SizePolicy>me,me</SizePolicy>
+                      <Children>
+
+                        <Splitter>
+                          <ObjectName>NormalLayoutSplitter</ObjectName>
+                          <Orientation>horizontal</Orientation>
+                          <SizePolicy>me,me</SizePolicy>
+                          <SplitSizes>30,70</SplitSizes>
+                          <Collapsible>0,0</Collapsible>
+                          <Children>
+
+                            <WidgetGroup>
+                              <Layout>vertical</Layout>
+                              <SizePolicy>me,me</SizePolicy>
+                              <Children>
+                                <Template src="skins:LateNight (128 Samplers Wide)/toolbar.xml"/>
+                                <WidgetGroup>
+                                  <Layout>horizontal</Layout>
+                                  <SizePolicy>me,me</SizePolicy>
+                                  <Children>
+                                    <WidgetStack currentpage="[Skin],show_maximized_library">
+                                      <Children>
+                                        <WidgetGroup>
+                                          <ObjectName>DecksMixerContainer</ObjectName>
+                                          <Layout>vertical</Layout>
+                                          <SizePolicy>me,me</SizePolicy>
+                                          <Children>
+                                            <WidgetGroup>
+                                              <ObjectName>ToolbarDeckSpacer</ObjectName>
+                                              <Connection>
+                                                <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                                <Transform>
+                                                  <Not/>
+                                                </Transform>
+                                                <BindProperty>visible</BindProperty>
+                                              </Connection>
+                                            </WidgetGroup>
+                                            <WidgetGroup>
+                                              <Layout>horizontal</Layout>
+                                              <SizePolicy>me,max</SizePolicy>
+                                              <Children>
+                                                <Template src="skins:LateNight/decks/decks_left.xml"/>
+                                                <Template src="skins:LateNight/mixer.xml"/>
+                                                <Template src="skins:LateNight/decks/decks_right.xml"/>
+                                              </Children>
+                                            </WidgetGroup>
+                                            <Template src="skins:LateNight/wide_fx_rack.xml"/>
+                                            <Template src="skins:LateNight (128 Samplers Wide)/wide_samplers_rack.xml"/>
+                                            <Template src="skins:LateNight/mic_aux_rack.xml"/>
+                                            <WidgetGroup>
+                                              <Layout>vertical</Layout>
+                                              <SizePolicy>me,me</SizePolicy>
+                                              <Children>
+                                                <SingletonContainer>
+                                                  <ObjectName>LibrarySingleton</ObjectName>
+                                                </SingletonContainer>
+                                              </Children>
+                                            </WidgetGroup>
+                                          </Children>
+                                        </WidgetGroup>
+
+                                        <WidgetGroup>
+                                          <Layout>vertical</Layout>
+                                          <SizePolicy>me,me</SizePolicy>
+                                          <Children>
+                                            <WidgetGroup>
+                                              <Layout>horizontal</Layout>
+                                              <SizePolicy>me,max</SizePolicy>
+                                              <Children>
+                                                <Template src="skins:LateNight/decks/decks_left_mini.xml"/>
+                                                <Template src="skins:LateNight/decks/decks_right_mini.xml"/>
+                                              </Children>
+                                              <Connection>
+                                                <ConfigKey persist="true">[LateNight],max_lib_show_decks</ConfigKey>
+                                                <BindProperty>visible</BindProperty>
+                                              </Connection>
+                                            </WidgetGroup>
+                                            <SingletonContainer>
+                                              <ObjectName>LibrarySingleton</ObjectName>
+                                            </SingletonContainer>
+                                          </Children>
+                                        </WidgetGroup>
+                                      </Children>
+                                    </WidgetStack>
+                                    <Template src="skins:LateNight (128 Samplers Wide)/skin_settings.xml"/>
+                                  </Children>
+                                </WidgetGroup>
+                              </Children>
+                            </WidgetGroup>
+
+                            --><!-- right pane: empty filler so controls side has full width --><!--
+                            <WidgetGroup>
+                              <Layout>vertical</Layout>
+                              <SizePolicy>me,me</SizePolicy>
+                            </WidgetGroup>
+
+                          </Children>
+                        </Splitter>
+
+                        --><!-- Window is a sibling of the Splitter, not a pane --><!--
+                        <Window>
+                          <ObjectName>WaveformWindow</ObjectName>
+                          <Title>Mixxx Waveforms</Title>
+                          <Layout>vertical</Layout>
+                          <SizePolicy>me,me</SizePolicy>
+                          <Children>
+                            <Template src="skins:LateNight/waveforms_container.xml"/>
+                          </Children>
+                          <Connection>
+                            <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                            <BindProperty>visible</BindProperty>
+                          </Connection>
+                        </Window>
+
+                      </Children>
+                    </WidgetGroup>
+                    --><!-- end Stack B PAGE 1 (floating window) -->
+
+                    <!-- ======================================================= -->
+                    <!-- Stack B PAGE 1: separate_window = 1  →  floating window -->
+                    <!-- No splitter needed: waveforms live in <Window>, so       -->
+                    <!-- the main layout is just the controls/library column.     -->
+                    <!-- ======================================================= -->
+                    <WidgetGroup>
+                      <Layout>vertical</Layout>
+                      <SizePolicy>me,me</SizePolicy>
+                      <Children>
+
+                        <Template src="skins:LateNight (128 Samplers Wide)/toolbar.xml"/>
+
+                        <WidgetGroup>
+                          <Layout>horizontal</Layout>
+                          <SizePolicy>me,me</SizePolicy>
+                          <Children>
+                            <WidgetStack currentpage="[Skin],show_maximized_library">
+                              <Children>
+                                <WidgetGroup>
+                                  <ObjectName>DecksMixerContainer</ObjectName>
+                                  <Layout>vertical</Layout>
+                                  <SizePolicy>me,me</SizePolicy>
+                                  <Children>
+                                    <WidgetGroup>
+                                      <ObjectName>ToolbarDeckSpacer</ObjectName>
                                       <Connection>
                                         <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                        <Transform>
+                                          <Not/>
+                                        </Transform>
                                         <BindProperty>visible</BindProperty>
                                       </Connection>
-                                    </Window>
-
+                                    </WidgetGroup>
+                                    <WidgetGroup>
+                                      <Layout>horizontal</Layout>
+                                      <SizePolicy>me,max</SizePolicy>
+                                      <Children>
+                                        <Template src="skins:LateNight/decks/decks_left.xml"/>
+                                        <Template src="skins:LateNight/mixer.xml"/>
+                                        <Template src="skins:LateNight/decks/decks_right.xml"/>
+                                      </Children>
+                                    </WidgetGroup>
+                                    <Template src="skins:LateNight/wide_fx_rack.xml"/>
+                                    <Template src="skins:LateNight (128 Samplers Wide)/wide_samplers_rack.xml"/>
+                                    <Template src="skins:LateNight/mic_aux_rack.xml"/>
+                                    <WidgetGroup>
+                                      <Layout>vertical</Layout>
+                                      <SizePolicy>me,me</SizePolicy>
+                                      <Children>
+                                        <SingletonContainer>
+                                          <ObjectName>LibrarySingleton</ObjectName>
+                                        </SingletonContainer>
+                                      </Children>
+                                    </WidgetGroup>
                                   </Children>
                                 </WidgetGroup>
 
+                                <WidgetGroup>
+                                  <Layout>vertical</Layout>
+                                  <SizePolicy>me,me</SizePolicy>
+                                  <Children>
+                                    <WidgetGroup>
+                                      <Layout>horizontal</Layout>
+                                      <SizePolicy>me,max</SizePolicy>
+                                      <Children>
+                                        <Template src="skins:LateNight/decks/decks_left_mini.xml"/>
+                                        <Template src="skins:LateNight/decks/decks_right_mini.xml"/>
+                                      </Children>
+                                      <Connection>
+                                        <ConfigKey persist="true">[LateNight],max_lib_show_decks</ConfigKey>
+                                        <BindProperty>visible</BindProperty>
+                                      </Connection>
+                                    </WidgetGroup>
+                                    <SingletonContainer>
+                                      <ObjectName>LibrarySingleton</ObjectName>
+                                    </SingletonContainer>
+                                  </Children>
+                                </WidgetGroup>
                               </Children>
-                            </Splitter>
-                            <!-- end PAGE 2 (waveforms floating window) -->
-
-
+                            </WidgetStack>
+                            <Template src="skins:LateNight (128 Samplers Wide)/skin_settings.xml"/>
                           </Children>
-                        </WidgetStack>
+                        </WidgetGroup>
+
+                        <!-- Window is a sibling of the column, not a Splitter pane -->
+                        <Window>
+                          <ObjectName>WaveformWindow</ObjectName>
+                          <Title>Mixxx Waveforms</Title>
+                          <Layout>vertical</Layout>
+                          <SizePolicy>me,me</SizePolicy>
+                          <Children>
+                            <Template src="skins:LateNight/waveforms_container.xml"/>
+                          </Children>
+                          <Connection>
+                            <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                            <BindProperty>visible</BindProperty>
+                          </Connection>
+                        </Window>
 
                       </Children>
                     </WidgetGroup>
 
                   </Children>
-                </WidgetGroup>
-                <!-- PAGE 1 end -->
+                </WidgetStack>
+                <!-- end Stack B -->
 
               </Children>
             </WidgetStack>
-            <!-- Normal layout (original) end  -->
+            <!-- Normal layout (original) end -->
+
+
+
+
 
             <!-- Wide layout begin -->
             <WidgetGroup>
