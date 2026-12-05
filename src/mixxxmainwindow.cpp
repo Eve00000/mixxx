@@ -67,6 +67,7 @@
 #include "waveform/waveformwidgetfactory.h"
 #include "widget/wglwidget.h"
 #include "widget/wmainmenubar.h"
+#include "widget/wwindow.h"
 
 #ifdef __VINYLCONTROL__
 #include "vinylcontrol/vinylcontrolmanager.h"
@@ -1115,9 +1116,24 @@ bool MixxxMainWindow::setFullScreenAllScreens(bool toggle) {
         return true;
     }
 
+    // if (m_bFullScreenAllScreens) {
+    //     return true;
+    // }
     if (m_bFullScreenAllScreens) {
         return true;
     }
+    // One window over all screens is a user choice (Interface preferences, default
+    // on). It cannot work on Wayland (a window cannot be placed or span outputs
+    // there) and not together with a separate skin window: those use the normal
+    // full screen, each window on its own screen.
+    if (!m_pCoreServices->getSettings()->getValue(
+                ConfigKey(QStringLiteral("[Config]"), QStringLiteral("FullScreenAllScreens")),
+                true) ||
+            QGuiApplication::platformName().startsWith(QLatin1String("wayland")) ||
+            !findChildren<WWindow*>().isEmpty()) {
+        return false;
+    }
+
     const QList<QScreen*> screens = QGuiApplication::screens();
     if (screens.size() < 2) {
         // One screen: the normal full screen is the same thing

@@ -549,7 +549,8 @@ Description:
                         <SetVariable name="Setting">[Skin],normal_layout_waveforms_separate</SetVariable>
                       </Template>
                       <Template src="skins:LateNight/helpers/skin_settings_button_2state.xml">
-                        <SetVariable name="Text">Waveforms Right</SetVariable>
+                        <!--<SetVariable name="Text">Waveforms Right</SetVariable>-->
+                        <SetVariable name="Text">Waveforms in separate window</SetVariable>
                         <SetVariable name="Setting">[Skin],normal_layout_waveforms_right</SetVariable>
                       </Template>
                     </Children>

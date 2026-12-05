@@ -828,14 +828,162 @@
                             </Splitter>
                             <!-- end PAGE 0 (waveforms left) -->
 
-                            <!-- ============================================================ -->
-                            <!-- PAGE 1: waveforms RIGHT -->
-                            <!-- ============================================================ -->
+                            <!-- ============================================================ --><!--
+                            --><!-- PAGE 1: waveforms RIGHT --><!--
+                            --><!-- ============================================================ --><!--
                             <Splitter>
                               <ObjectName>NormalLayoutSplitter_Right</ObjectName>
                               <Orientation>horizontal</Orientation>
                               <SizePolicy>me,me</SizePolicy>
                               <SplitSizes>70,30</SplitSizes>
+                              <Collapsible>0,0</Collapsible>
+                              <Children>
+
+                                --><!-- controls side: toolbar on top, then (library stack | settings) --><!--
+                                <WidgetGroup>
+                                  <Layout>vertical</Layout>
+                                  <SizePolicy>me,me</SizePolicy>
+                                  <Children>
+
+                                    <Template src="skins:LateNight (128 Samplers Wide)/toolbar.xml"/>
+
+                                    <WidgetGroup>
+                                      <Layout>horizontal</Layout>
+                                      <SizePolicy>me,me</SizePolicy>
+                                      <Children>
+
+                                        <WidgetStack currentpage="[Skin],show_maximized_library">
+                                          <Children>
+
+                                            --><!-- regular library: controls + library column --><!--
+                                            <WidgetGroup>
+                                              <ObjectName>DecksMixerContainer_Right</ObjectName>
+                                              <Layout>vertical</Layout>
+                                              <SizePolicy>me,me</SizePolicy>
+                                              <Children>
+
+                                                <WidgetGroup>
+                                                  <ObjectName>ToolbarDeckSpacer_Right</ObjectName>
+                                                  <Connection>
+                                                    <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                                    <Transform>
+                                                      <Not/>
+                                                    </Transform>
+                                                    <BindProperty>visible</BindProperty>
+                                                  </Connection>
+                                                </WidgetGroup>
+
+                                                <WidgetGroup>
+                                                  <Layout>horizontal</Layout>
+                                                  <SizePolicy>me,max</SizePolicy>
+                                                  <Children>
+                                                    <Template src="skins:LateNight/decks/decks_left.xml"/>
+                                                    <Template src="skins:LateNight/mixer.xml"/>
+                                                    <Template src="skins:LateNight/decks/decks_right.xml"/>
+                                                  </Children>
+                                                </WidgetGroup>
+
+                                                <Template src="skins:LateNight/wide_fx_rack.xml"/>
+                                                <Template src="skins:LateNight (128 Samplers Wide)/wide_samplers_rack.xml"/>
+                                                <Template src="skins:LateNight/mic_aux_rack.xml"/>
+
+                                                <WidgetGroup>
+                                                  <Layout>vertical</Layout>
+                                                  <SizePolicy>me,me</SizePolicy>
+                                                  <Children>
+                                                    <SingletonContainer>
+                                                      <ObjectName>LibrarySingleton</ObjectName>
+                                                    </SingletonContainer>
+                                                  </Children>
+                                                </WidgetGroup>
+
+                                              </Children>
+                                            </WidgetGroup>
+
+                                            --><!-- maximized library + mini decks --><!--
+                                            <WidgetGroup>
+                                              <Layout>vertical</Layout>
+                                              <SizePolicy>me,me</SizePolicy>
+                                              <Children>
+
+                                                <WidgetGroup>
+                                                  <Layout>horizontal</Layout>
+                                                  <SizePolicy>me,max</SizePolicy>
+                                                  <Children>
+                                                    <Template src="skins:LateNight/decks/decks_left_mini.xml"/>
+                                                    <Template src="skins:LateNight/decks/decks_right_mini.xml"/>
+                                                  </Children>
+                                                  <Connection>
+                                                    <ConfigKey persist="true">[LateNight],max_lib_show_decks</ConfigKey>
+                                                    <BindProperty>visible</BindProperty>
+                                                  </Connection>
+                                                </WidgetGroup>
+
+                                                <SingletonContainer>
+                                                  <ObjectName>LibrarySingleton</ObjectName>
+                                                </SingletonContainer>
+                                              </Children>
+                                            </WidgetGroup>
+
+                                          </Children>
+                                        </WidgetStack>
+
+                                        --><!-- settings pane --><!--
+                                        <Template src="skins:LateNight (128 Samplers Wide)/skin_settings.xml"/>
+
+                                      </Children>
+                                    </WidgetGroup>
+
+                                  </Children>
+                                </WidgetGroup>
+
+                                --><!-- waveforms column (right) --><!--
+                                <WidgetGroup>
+                                  <Layout>vertical</Layout>
+                                  <SizePolicy>me,me</SizePolicy>
+                                  <Children>
+                                    <Splitter>
+                                      <ObjectName>WaveformPanelHeightSplitter</ObjectName>
+                                      <Orientation>vertical</Orientation>
+                                      <SizePolicy>me,me</SizePolicy>
+                                      <SplitSizes>70,30</SplitSizes>
+                                      <Collapsible>0,0</Collapsible>
+                                      <Children>
+
+                                        <WidgetGroup>
+                                          <Layout>vertical</Layout>
+                                          <SizePolicy>me,min</SizePolicy>
+                                          <Children>
+                                            <Template src="skins:LateNight/waveforms_container.xml"/>
+                                          </Children>
+                                        </WidgetGroup>
+
+                                        <WidgetGroup>
+                                          <Layout>vertical</Layout>
+                                          <SizePolicy>me,me</SizePolicy>
+                                        </WidgetGroup>
+
+                                      </Children>
+                                    </Splitter>
+                                  </Children>
+                                  <Connection>
+                                    <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                    <BindProperty>visible</BindProperty>
+                                  </Connection>
+                                </WidgetGroup>
+
+                              </Children>
+                            </Splitter>
+                            --><!-- end PAGE 1 (waveforms right) -->
+
+                            <!-- ============================================================ -->
+                            <!-- PAGE 2 (waveforms floating window) -->
+                            <!-- ============================================================ -->
+                            <Splitter>
+                              <ObjectName>NormalLayoutSplitter</ObjectName>
+                              <Orientation>horizontal</Orientation>
+                              <SizePolicy>me,me</SizePolicy>
+                              <SplitSizes>30,70</SplitSizes>
                               <Collapsible>0,0</Collapsible>
                               <Children>
 
@@ -857,13 +1005,13 @@
 
                                             <!-- regular library: controls + library column -->
                                             <WidgetGroup>
-                                              <ObjectName>DecksMixerContainer_Right</ObjectName>
+                                              <ObjectName>DecksMixerContainer</ObjectName>
                                               <Layout>vertical</Layout>
                                               <SizePolicy>me,me</SizePolicy>
                                               <Children>
 
                                                 <WidgetGroup>
-                                                  <ObjectName>ToolbarDeckSpacer_Right</ObjectName>
+                                                  <ObjectName>ToolbarDeckSpacer</ObjectName>
                                                   <Connection>
                                                     <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
                                                     <Transform>
@@ -934,47 +1082,28 @@
                                       </Children>
                                     </WidgetGroup>
 
-                                  </Children>
-                                </WidgetGroup>
-
-                                <!-- waveforms column (right) -->
-                                <WidgetGroup>
-                                  <Layout>vertical</Layout>
-                                  <SizePolicy>me,me</SizePolicy>
-                                  <Children>
-                                    <Splitter>
-                                      <ObjectName>WaveformPanelHeightSplitter</ObjectName>
-                                      <Orientation>vertical</Orientation>
+                                    <!-- PAGE 2: waveforms in a separate window (own screen), controls and library here -->
+                                    <Window>
+                                      <ObjectName>WaveformWindow</ObjectName>
+                                      <Title>Mixxx Waveforms</Title>
+                                      <Layout>vertical</Layout>
                                       <SizePolicy>me,me</SizePolicy>
-                                      <SplitSizes>70,30</SplitSizes>
-                                      <Collapsible>0,0</Collapsible>
                                       <Children>
-
-                                        <WidgetGroup>
-                                          <Layout>vertical</Layout>
-                                          <SizePolicy>me,min</SizePolicy>
-                                          <Children>
-                                            <Template src="skins:LateNight/waveforms_container.xml"/>
-                                          </Children>
-                                        </WidgetGroup>
-
-                                        <WidgetGroup>
-                                          <Layout>vertical</Layout>
-                                          <SizePolicy>me,me</SizePolicy>
-                                        </WidgetGroup>
-
+                                        <Template src="skins:LateNight/waveforms_container.xml"/>
                                       </Children>
-                                    </Splitter>
+                                      <Connection>
+                                        <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                        <BindProperty>visible</BindProperty>
+                                      </Connection>
+                                    </Window>
+
                                   </Children>
-                                  <Connection>
-                                    <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
-                                    <BindProperty>visible</BindProperty>
-                                  </Connection>
                                 </WidgetGroup>
 
                               </Children>
                             </Splitter>
-                            <!-- end PAGE 1 (waveforms right) -->
+                            <!-- end PAGE 2 (waveforms floating window) -->
+
 
                           </Children>
                         </WidgetStack>
@@ -1308,44 +1437,44 @@
                           <Children>
 
                             <!-- Column 1: waveforms, top-anchored, height-bound -->
-                              <!-- Waveforms column: splitter between waveform container and blank -->
-                              <WidgetGroup>
-                                <Layout>vertical</Layout>
-                                <SizePolicy>me,me</SizePolicy>
-                                <Children>
+                            <!-- Waveforms column: splitter between waveform container and blank -->
+                            <WidgetGroup>
+                              <Layout>vertical</Layout>
+                              <SizePolicy>me,me</SizePolicy>
+                              <Children>
 
-                                  <Splitter>
-                                    <ObjectName>WaveformPanelHeightSplitter</ObjectName>
-                                    <Orientation>vertical</Orientation>
-                                    <SizePolicy>me,me</SizePolicy>
-                                    <SplitSizes>70,30</SplitSizes>
-                                    <Collapsible>0,0</Collapsible>
-                                    <Children>
+                                <Splitter>
+                                  <ObjectName>WaveformPanelHeightSplitter</ObjectName>
+                                  <Orientation>vertical</Orientation>
+                                  <SizePolicy>me,me</SizePolicy>
+                                  <SplitSizes>70,30</SplitSizes>
+                                  <Collapsible>0,0</Collapsible>
+                                  <Children>
 
-                                      <!-- waveform container -->
-                                      <WidgetGroup>
-                                        <Layout>vertical</Layout>
-                                        <SizePolicy>me,min</SizePolicy>
-                                        <Children>
-                                          <Template src="skins:LateNight/waveforms_container.xml"/>
-                                        </Children>
-                                      </WidgetGroup>
+                                    <!-- waveform container -->
+                                    <WidgetGroup>
+                                      <Layout>vertical</Layout>
+                                      <SizePolicy>me,min</SizePolicy>
+                                      <Children>
+                                        <Template src="skins:LateNight/waveforms_container.xml"/>
+                                      </Children>
+                                    </WidgetGroup>
 
-                                      <!-- blank template: drag the handle to resize the waveform area -->
-                                      <WidgetGroup>
-                                        <Layout>vertical</Layout>
-                                        <SizePolicy>me,me</SizePolicy>
-                                      </WidgetGroup>
+                                    <!-- blank template: drag the handle to resize the waveform area -->
+                                    <WidgetGroup>
+                                      <Layout>vertical</Layout>
+                                      <SizePolicy>me,me</SizePolicy>
+                                    </WidgetGroup>
 
-                                    </Children>
-                                  </Splitter>
+                                  </Children>
+                                </Splitter>
 
-                                </Children>
-                                <Connection>
-                                  <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
-                                  <BindProperty>visible</BindProperty>
-                                </Connection>
-                              </WidgetGroup>
+                              </Children>
+                              <Connection>
+                                <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                                <BindProperty>visible</BindProperty>
+                              </Connection>
+                            </WidgetGroup>
 
                             <!-- Columns 2 & 3: toolbar + controls and library, swapped via -->
                             <!--wide_layout_library_left. Each page is itself a Splitter so the -->
