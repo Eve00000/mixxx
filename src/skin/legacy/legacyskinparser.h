@@ -23,6 +23,7 @@ class ControllerManager;
 class SkinContext;
 class WLabel;
 class WStemLabel;
+class WStemControlBorder;
 class ControlObject;
 class LaunchImage;
 class WWidgetGroup;
@@ -79,6 +80,7 @@ class LegacySkinParser : public QObject, public SkinParser {
 
 #ifdef __STEM__
     QWidget* parseStemLabelWidget(const QDomElement& element);
+    QWidget* parseStemControlBorderWidget(const QDomElement& element);
 #endif
     QWidget* parseBpmEditor(const QDomElement& node);
     QWidget* parseText(const QDomElement& node);
@@ -109,6 +111,7 @@ class LegacySkinParser : public QObject, public SkinParser {
 
     // Grouping / layout.
     QWidget* parseWidgetGroup(const QDomElement& node);
+    QWidget* parseWindow(const QDomElement& node);
     QWidget* parseTrackWidgetGroup(const QDomElement& node);
     QWidget* parseWidgetStack(const QDomElement& node);
     QWidget* parseSizeAwareStack(const QDomElement& node);
@@ -126,6 +129,7 @@ class LegacySkinParser : public QObject, public SkinParser {
     QWidget* parseTableView(const QDomElement& node);
     QWidget* parseSearchBox(const QDomElement& node);
     QWidget* parseLibrary(const QDomElement& node);
+    QWidget* parseLibraryPreparationWindow(const QDomElement& node);
     QWidget* parseLibrarySidebar(const QDomElement& node);
     QWidget* parseBattery(const QDomElement& node);
     QWidget* parseRecordingDuration(const QDomElement& node);

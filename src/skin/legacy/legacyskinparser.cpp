@@ -58,6 +58,7 @@
 #include "widget/wknobcomposed.h"
 #include "widget/wlabel.h"
 #include "widget/wlibrary.h"
+#include "widget/wlibrarypreparationwindow.h"
 #include "widget/wlibrarysidebar.h"
 #include "widget/wnumber.h"
 #include "widget/wnumberdb.h"
@@ -81,6 +82,7 @@
 #include "widget/wstarrating.h"
 #include "widget/wstatuslight.h"
 #ifdef __STEM__
+#include "widget/wstemcontrolborder.h"
 #include "widget/wstemlabel.h"
 #endif
 #include "widget/wtime.h"
@@ -93,6 +95,7 @@
 #include "widget/wwidget.h"
 #include "widget/wwidgetgroup.h"
 #include "widget/wwidgetstack.h"
+#include "widget/wwindow.h"
 
 using mixxx::skin::SkinManifest;
 
@@ -595,6 +598,8 @@ QList<QWidget*> LegacySkinParser::parseNode(const QDomElement& node) {
     } else if (nodeName == "StemLabel") {
 #ifdef __STEM__
         result = wrapWidget(parseStemLabelWidget(node));
+    } else if (nodeName == "StemControlBorder") {
+        result = wrapWidget(parseStemControlBorderWidget(node));
 #endif
     } else if (nodeName == "Knob") {
         result = wrapWidget(parseStandardWidget<WKnob>(node));
@@ -644,6 +649,8 @@ QList<QWidget*> LegacySkinParser::parseNode(const QDomElement& node) {
         result = wrapWidget(parseSplitter(node));
     } else if (nodeName == "LibrarySidebar") {
         result = wrapWidget(parseLibrarySidebar(node));
+    } else if (nodeName == "LibraryPreparationWindow") {
+        result = wrapWidget(parseLibraryPreparationWindow(node));
     } else if (nodeName == "Library") {
         result = wrapWidget(parseLibrary(node));
     } else if (nodeName == "Key") {
@@ -660,6 +667,8 @@ QList<QWidget*> LegacySkinParser::parseNode(const QDomElement& node) {
         parseSingletonDefinition(node);
     } else if (nodeName == "SingletonContainer") {
         result = wrapWidget(parseStandardWidget<WSingletonContainer>(node));
+    } else if (nodeName == "Window") {
+        result = wrapWidget(parseWindow(node));
     } else {
         SKIN_WARNING(node,
                 *m_pContext,
@@ -783,6 +792,48 @@ QWidget* LegacySkinParser::parseWidgetGroup(const QDomElement& node) {
     pGroup->Init();
     parseChildren(node, pGroup);
     return pGroup;
+}
+
+// QWidget* LegacySkinParser::parseWindow(const QDomElement& node) {
+//     WWidgetGroup* pWindow = new WWidgetGroup(m_pParent);
+//     pWindow->setWindowFlags(Qt::Window);
+//     pWindow->setWindowTitle("Mixxx Waveforms");
+//     pWindow->show();
+//     setupBaseWidget(node, pWindow);
+//     setupWidget(node, pWindow->toQWidget());
+//     pWindow->setup(node, *m_pContext);
+//     // Note: if we call setupConnections earlier and it sets the visible property
+//     // to true, the style is not applied correctly
+//     setupConnections(node, pWindow);
+//     pWindow->Init();
+//     parseChildren(node, pWindow);
+//     return nullptr;
+// }
+
+QWidget* LegacySkinParser::parseWindow(const QDomElement& node) {
+    // The placeholder is part of the layout of the skin, the window itself is
+    // created by it. See WWindow.
+    WWindow* pWindow = new WWindow(m_pParent, m_pConfig);
+    pWindow->setupWindow(node, *m_pContext);
+
+    // Layout, size policy and style of the node are for the window
+    WWidgetGroup* pContent = pWindow->content();
+    setupBaseWidget(node, pContent);
+    setupWidget(node, pContent->toQWidget());
+    pContent->setup(node, *m_pContext);
+    pContent->Init();
+    // The keyboard shortcuts also work in the window
+    pContent->installEventFilter(m_pKeyboard);
+    parseChildren(node, pContent);
+
+    // The connections of the node (eg the visible control) are for the placeholder
+    setupBaseWidget(node, pWindow);
+    // Note: if we call setupConnections earlier and it sets the visible property
+    // to true, the style is not applied correctly
+    setupConnections(node, pWindow);
+    pWindow->Init();
+    pWindow->setFixedSize(0, 0);
+    return pWindow;
 }
 
 QWidget* LegacySkinParser::parseWidgetStack(const QDomElement& node) {
@@ -1041,6 +1092,40 @@ QWidget* LegacySkinParser::parseStemLabelWidget(const QDomElement& element) {
     }
 
     return pLabel;
+}
+
+QWidget* LegacySkinParser::parseStemControlBorderWidget(const QDomElement& element) {
+    WStemControlBorder* pBorder = new WStemControlBorder(m_pParent);
+
+    pBorder->setup(element, *m_pContext);
+
+    commonWidgetSetup(element, pBorder);
+
+    QString group = lookupNodeGroup(element);
+    BaseTrackPlayer* pPlayer = m_pPlayerManager->getPlayer(group);
+    if (!pPlayer) {
+        SKIN_WARNING(element,
+                *m_pContext,
+                QStringLiteral("No player found for group: %1").arg(group));
+        return nullptr;
+    }
+
+    connect(pPlayer,
+            &BaseTrackPlayer::newTrackLoaded,
+            pBorder,
+            &WStemControlBorder::slotTrackLoaded);
+
+    connect(pPlayer,
+            &BaseTrackPlayer::trackUnloaded,
+            pBorder,
+            &WStemControlBorder::slotTrackUnloaded);
+
+    TrackPointer pTrack = pPlayer->getLoadedTrack();
+    if (pTrack) {
+        pBorder->slotTrackLoaded(pTrack);
+    }
+
+    return pBorder;
 }
 #endif
 
@@ -1711,6 +1796,46 @@ QWidget* LegacySkinParser::parseLibrary(const QDomElement& node) {
     return pLibraryWidget;
 }
 
+// Eve Preparation Window
+QWidget* LegacySkinParser::parseLibraryPreparationWindow(const QDomElement& node) {
+    WLibraryPreparationWindow* pLibraryPreparationWindowWidget =
+            new WLibraryPreparationWindow(m_pParent);
+    pLibraryPreparationWindowWidget->installEventFilter(m_pKeyboard);
+    pLibraryPreparationWindowWidget->installEventFilter(
+            m_pControllerManager->getControllerLearningEventFilter());
+    pLibraryPreparationWindowWidget->setup(node, *m_pContext);
+
+    const auto bpmColumnPrecision =
+            m_pConfig->getValue(
+                    mixxx::library::prefs::kBpmColumnPrecisionConfigKey,
+                    BaseTrackTableModel::kBpmColumnPrecisionDefault);
+    BaseTrackTableModel::setBpmColumnPrecision(bpmColumnPrecision);
+
+    const auto keyColorsEnabled =
+            m_pConfig->getValue(
+                    ConfigKey("[Config]", "key_colors_enabled"),
+                    BaseTrackTableModel::kKeyColorsEnabledDefault);
+    BaseTrackTableModel::setKeyColorsEnabled(keyColorsEnabled);
+
+    ColorPaletteSettings colorPaletteSettings(m_pConfig);
+    ColorPalette colorPalette = colorPaletteSettings.getTrackColorPalette();
+    BaseTrackTableModel::setKeyColorPalette(colorPaletteSettings.getConfigKeyColorPalette());
+
+    const auto applyPlayedTrackColor =
+            m_pConfig->getValue(
+                    mixxx::library::prefs::kApplyPlayedTrackColorConfigKey,
+                    BaseTrackTableModel::kApplyPlayedTrackColorDefault);
+    BaseTrackTableModel::setApplyPlayedTrackColor(applyPlayedTrackColor);
+
+    m_pLibrary->bindLibraryPreparationWindowWidget(pLibraryPreparationWindowWidget, m_pKeyboard);
+
+    // This must come after the bindLibraryWidget or we will not style any of the
+    // LibraryView's because they have not been added yet.
+    commonWidgetSetup(node, pLibraryPreparationWindowWidget, false);
+
+    return pLibraryPreparationWindowWidget;
+}
+
 QWidget* LegacySkinParser::parseLibrarySidebar(const QDomElement& node) {
     WLibrarySidebar* pLibrarySidebar = new WLibrarySidebar(m_pParent);
     pLibrarySidebar->installEventFilter(m_pKeyboard);
@@ -1746,6 +1871,7 @@ QWidget* LegacySkinParser::parseTableView(const QDomElement& node) {
 
     m_pParent = pSplitter;
     QWidget* pLibraryWidget = parseLibrary(node);
+    QWidget* pLibraryPreparationWindowWidget = parseLibraryPreparationWindow(node);
 
     QWidget* pLibrarySidebarPage = new QWidget(pSplitter);
     m_pParent = pLibrarySidebarPage;
@@ -1764,11 +1890,13 @@ QWidget* LegacySkinParser::parseTableView(const QDomElement& node) {
 
     pSplitter->addWidget(pLibrarySidebarPage);
     pSplitter->addWidget(pLibraryWidget);
+    pSplitter->addWidget(pLibraryPreparationWindowWidget);
 
     // TODO(rryan) can we make this more elegant?
     QList<int> splitterSizes;
     splitterSizes.push_back(50);
     splitterSizes.push_back(500);
+    splitterSizes.push_back(0);
     pSplitter->setSizes(splitterSizes);
 
     // Add the splitter to the library page's layout, so it's
