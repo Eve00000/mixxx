@@ -1,11 +1,13 @@
 #include "widget/wwindow.h"
 
+#include <QApplication>
 #include <QDebug>
 #include <QDomNode>
 #include <QEvent>
-// #include <QGuiApplication>
+#include <QGuiApplication>
 #include <QOpenGLContext>
 #include <QScreen>
+#include <QShortcut>
 #include <QShowEvent>
 #include <QTimer>
 #include <QWindow>
@@ -27,13 +29,38 @@ const QString kConfigGroup = QStringLiteral("[Interface]");
 // Name of the screen for the skin windows (see the Interface preferences).
 // Empty: automatic.
 const QString kScreenItem = QStringLiteral("secondary_window_screen");
+
+// Temporary probe: which windows exist, and how OpenGL contexts are shared
+// void dumpWindows(const char* when) {
+//    qWarning() << "=== windows" << when
+//               << "AA_ShareOpenGLContexts"
+//               << QCoreApplication::testAttribute(Qt::AA_ShareOpenGLContexts)
+//               << "globalShareContext" << QOpenGLContext::globalShareContext();
+//    const QList<QWidget*> widgets = QApplication::topLevelWidgets();
+//    for (const QWidget* pWidget : widgets) {
+//        qWarning() << "  QWidget" << pWidget->metaObject()->className()
+//                   << "name" << pWidget->objectName()
+//                   << "title" << pWidget->windowTitle()
+//                   << "geometry" << pWidget->geometry()
+//                   << "visible" << pWidget->isVisible();
+//    }
+//    const QList<QWindow*> windows = QGuiApplication::topLevelWindows();
+//    for (const QWindow* pWindow : windows) {
+//        qWarning() << "  QWindow" << pWindow->metaObject()->className()
+//                   << "title" << pWindow->title()
+//                   << "geometry" << pWindow->geometry()
+//                   << "visible" << pWindow->isVisible()
+//                   << "screen" << (pWindow->screen() ? pWindow->screen()->name() : QString());
+//    }
+//}
 } // namespace
 
 WWindow::WWindow(QWidget* pParent, UserSettingsPointer pConfig)
         : WWidgetGroup(pParent),
           m_pConfig(std::move(pConfig)),
           m_pContent(new WWidgetGroup(pParent)),
-          m_bSkinFullscreen(false) {
+          m_bSkinFullscreen(false),
+          m_bFullScreen(false) {
     // The placeholder takes no space in the layout of the skin
     setFixedSize(0, 0);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
@@ -44,6 +71,12 @@ WWindow::WWindow(QWidget* pParent, UserSettingsPointer pConfig)
     m_pContent->setWindowTitle(tr("Mixxx"));
     m_pContent->setAttribute(Qt::WA_QuitOnClose, false);
     m_pContent->installEventFilter(this);
+
+    // F11 in this window: only this window goes full screen (the main window
+    // has its own F11)
+    auto* pFullScreenShortcut = new QShortcut(QKeySequence(Qt::Key_F11), m_pContent);
+    pFullScreenShortcut->setContext(Qt::WindowShortcut);
+    connect(pFullScreenShortcut, &QShortcut::activated, this, &WWindow::toggleFullScreen);
 }
 
 void WWindow::setupWindow(const QDomNode& node, const SkinContext& context) {
@@ -52,6 +85,7 @@ void WWindow::setupWindow(const QDomNode& node, const SkinContext& context) {
         m_pContent->setWindowTitle(title);
     }
     m_bSkinFullscreen = context.selectBool(node, QStringLiteral("Fullscreen"), false);
+    m_bFullScreen = m_bSkinFullscreen;
 }
 
 void WWindow::showEvent(QShowEvent* pEvent) {
@@ -63,6 +97,11 @@ void WWindow::showEvent(QShowEvent* pEvent) {
 void WWindow::hideEvent(QHideEvent* pEvent) {
     WWidgetGroup::hideEvent(pEvent);
     scheduleUpdate();
+}
+
+void WWindow::toggleFullScreen() {
+    m_bFullScreen = !m_pContent->isFullScreen();
+    updateWindow();
 }
 
 void WWindow::scheduleUpdate() {
@@ -84,9 +123,17 @@ void WWindow::updateWindow() {
     } else if (shouldShow) {
         // Visible: follow the full screen state
         const bool wantsFull = wantsFullScreen();
+        // if (wantsFull != m_pContent->isFullScreen()) {
+        //     if (wantsFull) {
+        //         openWindow();
+        //     } else {
+        //         m_pContent->showNormal();
+        //     }
+        // }
         if (wantsFull != m_pContent->isFullScreen()) {
             if (wantsFull) {
-                openWindow();
+                // On the screen where the window is now
+                m_pContent->showFullScreen();
             } else {
                 m_pContent->showNormal();
             }
@@ -95,6 +142,10 @@ void WWindow::updateWindow() {
 }
 
 void WWindow::openWindow() {
+    // dumpWindows("before open");
+    QTimer::singleShot(1500, this, []() {
+        //  dumpWindows("after open");
+    });
     QScreen* pScreen = chooseScreen();
 
     // Create the native window now: the screen must be set before the window is
@@ -158,7 +209,8 @@ void WWindow::installMainWindowFilter() {
 }
 
 bool WWindow::wantsFullScreen() const {
-    return m_bSkinFullscreen || (m_pMainWindow && m_pMainWindow->isFullScreen());
+    // return m_bSkinFullscreen || (m_pMainWindow && m_pMainWindow->isFullScreen());
+    return m_bFullScreen;
 }
 
 QScreen* WWindow::chooseScreen() const {
@@ -192,10 +244,11 @@ QScreen* WWindow::chooseScreen() const {
 }
 
 bool WWindow::eventFilter(QObject* pWatched, QEvent* pEvent) {
-    if (pWatched == m_pMainWindow && pEvent->type() == QEvent::WindowStateChange) {
-        // F11 of the main window: the window follows
-        scheduleUpdate();
-    } else if (pWatched == m_pContent && pEvent->type() == QEvent::Close) {
+    // if (pWatched == m_pMainWindow && pEvent->type() == QEvent::WindowStateChange) {
+    //     // F11 of the main window: the window follows
+    //     scheduleUpdate();
+    // } else if (pWatched == m_pContent && pEvent->type() == QEvent::Close) {
+    if (pWatched == m_pContent && pEvent->type() == QEvent::Close) {
         saveWindowGeometry();
     }
     return WWidgetGroup::eventFilter(pWatched, pEvent);

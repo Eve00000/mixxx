@@ -4,6 +4,7 @@
 #include <QString>
 #include <QThread>
 #include <memory>
+#include <vector>
 
 #include "mixer/nowplaying.h"
 #include "preferences/constants.h"
@@ -21,6 +22,7 @@ class VisualsManager;
 class WMainMenuBar;
 struct LibraryScanResultSummary;
 class OscReceiver;
+class ControlProxy;
 
 namespace mixxx {
 
@@ -184,4 +186,24 @@ class MixxxMainWindow : public QMainWindow {
     // QRect m_geometryBeforeAllScreens;
     // Qt::WindowFlags m_windowFlagsBeforeAllScreens;
     // Qt::WindowStates m_windowStateBeforeAllScreens;
+
+    // The layout settings of the skin (waveforms in a separate pane, left/right,
+    // separate window) are applied by reloading the skin. Switching them live
+    // leaves the spinnies and VU meters blank.
+    void connectLayoutReloadControls();
+    void slotLayoutSettingChanged();
+    bool windowLayoutActive() const;
+
+    // std::vector<std::unique_ptr<ControlProxy>> m_layoutReloadControls;
+    std::unique_ptr<ControlProxy> m_pLayoutSeparateControl;
+    std::unique_ptr<ControlProxy> m_pLayoutWindowControl;
+    // true: waveforms in a separate pane AND in a separate window
+    bool m_windowLayoutActive = false;
+
+    bool m_layoutReloadPending = false;
+
+    // The layout settings that open the waveforms in a separate pane or window
+    // are not kept between sessions: Mixxx always starts in the default layout
+    void resetLayoutSettings();
+    bool m_bLayoutSettingsReset = false;
 };

@@ -1,12 +1,17 @@
 #include "mixxxmainwindow.h"
 
+#include <QAction>
+#include <QApplication>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QDebug>
 #include <QFileDialog>
 // #include <QGuiApplication>
+#include <QHash>
 #include <QOpenGLContext>
 // #include <QScreen>
+#include <QShortcut>
+#include <QTimer>
 #include <QUrl>
 
 #if defined(__LINUX__) && !defined(__ANDROID__)
@@ -19,8 +24,11 @@
 
 #include "widget/tooltipqopengl.h"
 #include "widget/winitialglwidget.h"
+// #include "widget/glwidgetrestart.h"
 #endif
 
+#include "control/controlproxy.h"
+#include "control/pollingcontrolproxy.h"
 #include "controllers/keyboard/keyboardeventfilter.h"
 #include "coreservices.h"
 #include "defs_urls.h"
@@ -121,6 +129,13 @@ MixxxMainWindow::MixxxMainWindow(std::shared_ptr<mixxx::CoreServices> pCoreServi
             &MixxxMainWindow::slotLibraryScanSummaryDlg);
 
     createMenuBar();
+    // Developer shortcut: refresh the OpenGL windows of the spinnies and VU meters
+    /*auto* pRefreshGlShortcut = new QShortcut(
+            QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F9), this);
+    connect(pRefreshGlShortcut, &QShortcut::activated, this, [this]() {
+        glwidgetrestart::refreshGlWidgets(this);
+    });*/
+
     m_pMenuBar->hide();
 
     initializeWindow();
@@ -456,6 +471,11 @@ void MixxxMainWindow::initialize() {
 }
 
 MixxxMainWindow::~MixxxMainWindow() {
+    // Disconnect first: switching the layout settings back must not reload the skin
+    m_pLayoutSeparateControl.reset();
+    m_pLayoutWindowControl.reset();
+    resetLayoutSettings();
+
     Timer t("~MixxxMainWindow");
     t.start();
 
@@ -489,6 +509,15 @@ MixxxMainWindow::~MixxxMainWindow() {
             QString(saveGeometry().toBase64()));
     m_pCoreServices->getSettings()->set(ConfigKey("[MainWindow]", "state"),
             QString(saveState().toBase64()));
+
+    // set skin back to default in case it was used with a separate
+    // waveformswindo
+    // m_pCoreServices->getSettings()->setValue(ConfigKey("[Skin]",
+    // "normal_layout_waveforms_separate"), 0.0);
+    // m_pCoreServices->getSettings()->setValue(ConfigKey("[Skin]",
+    // "normal_layout_waveforms_right"), 0.0);
+    // m_pCoreServices->getSettings()->setValue(ConfigKey("[Skin]",
+    // "normal_layout_waveforms_separate_window"), 0.0);
 
     // GUI depends on KeyboardEventFilter, PlayerManager, Library
     qDebug() << t.elapsed(false).debugMillisWithUnit() << "deleting skin";
@@ -1394,7 +1423,46 @@ void MixxxMainWindow::slotTooltipModeChanged(mixxx::preferences::Tooltips tt) {
 #endif
 }
 
+// Temporary diagnostic: why do the menu bar and the shortcuts stop working
+// after a reload?
+static void dumpShortcutState(QWidget* pWindow, const QWidget* pMenuBar, const char* when) {
+    qWarning() << "=== shortcut state" << when << "menuBar" << pMenuBar
+               << "visible" << (pMenuBar && pMenuBar->isVisible())
+               << "windowActive" << pWindow->isActiveWindow()
+               << "activeWindow" << QApplication::activeWindow()
+               << "focusWidget" << QApplication::focusWidget();
+    const QList<QAction*> actions = pWindow->findChildren<QAction*>();
+    QHash<QString, QStringList> actionsByShortcut;
+    for (const QAction* pAction : actions) {
+        const QList<QKeySequence> sequences = pAction->shortcuts();
+        for (const QKeySequence& sequence : sequences) {
+            actionsByShortcut[sequence.toString()].append(pAction->text());
+        }
+    }
+    for (auto it = actionsByShortcut.constBegin(); it != actionsByShortcut.constEnd(); ++it) {
+        if (it.value().size() > 1) {
+            qWarning() << "  AMBIGUOUS shortcut" << it.key() << it.value();
+        }
+    }
+    qWarning() << "  actions" << actions.size() << "shortcut keys" << actionsByShortcut.size()
+               << "QShortcut objects" << pWindow->findChildren<QShortcut*>().size();
+    for (const QAction* pAction : actions) {
+        if (pAction->shortcut() == QKeySequence(Qt::Key_F11)) {
+            qWarning() << "  F11 action" << pAction->text() << "enabled" << pAction->isEnabled()
+                       << "context" << pAction->shortcutContext();
+            const QList<QObject*> objects = pAction->associatedObjects();
+            for (const QObject* pObject : objects) {
+                const QWidget* pWidget = qobject_cast<const QWidget*>(pObject);
+                qWarning() << "     in" << pObject << "visible"
+                           << (pWidget && pWidget->isVisible());
+            }
+        }
+    }
+}
+
 void MixxxMainWindow::rebootMixxxView() {
+    dumpShortcutState(this, &*m_pMenuBar, "before reboot");
+
     qDebug() << "Now in rebootMixxxView...";
     m_inRebootMixxxView = true;
 
@@ -1413,9 +1481,21 @@ void MixxxMainWindow::rebootMixxxView() {
         // we delete the main widget (ie. all WBaseWidgets) to prevent
         // KeyboardEventFilter accessing dangling pointers, just in case a
         // shortcuts/tooltip update is triggered while we re/load a skin.
+
+        // The windows of the skin (eg the waveform window) are deleted with it:
+        // remember where they were
+        const QList<WWindow*> skinWindows = m_pCentralWidget->findChildren<WWindow*>();
+        for (WWindow* pWindow : skinWindows) {
+            pWindow->saveWindowGeometry();
+        }
+
         m_pCoreServices->getKeyboardEventFilter()->clearWidgets();
         m_pCentralWidget->hide();
         WaveformWidgetFactory::instance()->destroyWidgets();
+
+        // Detach shared GL context before destroying the widget tree
+        SharedGLContext::setWidget(nullptr);
+
         delete m_pCentralWidget;
         m_pCentralWidget = nullptr;
     }
@@ -1439,6 +1519,13 @@ void MixxxMainWindow::rebootMixxxView() {
         // m_pWidgetParent is NULL, we can't continue.
         return;
     }
+
+    // Recreate the hidden GL context root before the new skin's widgets initialize
+    auto* pContextWidget = new WGLWidget(this);
+    pContextWidget->setGeometry(QRect(0, 0, 3, 3));
+    pContextWidget->hide();
+    SharedGLContext::setWidget(pContextWidget);
+
     m_pMenuBar->setStyleSheet(m_pCentralWidget->styleSheet());
 
     setCentralWidget(m_pCentralWidget);
@@ -1466,9 +1553,82 @@ void MixxxMainWindow::rebootMixxxView() {
 
     m_inRebootMixxxView = false;
     qDebug() << "rebootMixxxView DONE";
+    dumpShortcutState(this, &*m_pMenuBar, "after reboot");
+}
+
+bool MixxxMainWindow::windowLayoutActive() const {
+    return m_pLayoutSeparateControl && m_pLayoutWindowControl &&
+            m_pLayoutSeparateControl->get() > 0.0 && m_pLayoutWindowControl->get() > 0.0;
+}
+
+void MixxxMainWindow::resetLayoutSettings() {
+    const QStringList items = {QStringLiteral("normal_layout_waveforms_separate"),
+            QStringLiteral("normal_layout_waveforms_right"),
+            QStringLiteral("normal_layout_waveforms_separate_window")};
+    UserSettingsPointer pConfig = m_pCoreServices->getSettings();
+    for (const QString& item : items) {
+        // The value that the skin reads when it is loaded
+        pConfig->setValue(ConfigKey(QStringLiteral("[Skin]"), item), 0);
+        // The control, when the skin is loaded (at startup it does not exist
+        // yet and this does nothing): the value that is saved at exit
+        PollingControlProxy proxy(QStringLiteral("[Skin]"),
+                item,
+                ControlFlag::AllowMissingOrInvalid);
+        proxy.set(0.0);
+    }
+}
+
+void MixxxMainWindow::connectLayoutReloadControls() {
+    // The controls of the previous skin are gone: connect to those of the new skin
+    m_pLayoutSeparateControl = std::make_unique<ControlProxy>(
+            ConfigKey(QStringLiteral("[Skin]"),
+                    QStringLiteral("normal_layout_waveforms_separate")),
+            this,
+            ControlFlag::AllowMissingOrInvalid);
+    m_pLayoutWindowControl = std::make_unique<ControlProxy>(
+            ConfigKey(QStringLiteral("[Skin]"),
+                    QStringLiteral("normal_layout_waveforms_separate_window")),
+            this,
+            ControlFlag::AllowMissingOrInvalid);
+    if (!m_pLayoutSeparateControl->valid() || !m_pLayoutWindowControl->valid()) {
+        // Another skin without these settings
+        m_pLayoutSeparateControl.reset();
+        m_pLayoutWindowControl.reset();
+        m_windowLayoutActive = false;
+        return;
+    }
+    m_windowLayoutActive = windowLayoutActive();
+    m_pLayoutSeparateControl->connectValueChanged(
+            this, &MixxxMainWindow::slotLayoutSettingChanged);
+    m_pLayoutWindowControl->connectValueChanged(
+            this, &MixxxMainWindow::slotLayoutSettingChanged);
+}
+
+void MixxxMainWindow::slotLayoutSettingChanged() {
+    if (m_inRebootMixxxView || m_layoutReloadPending) {
+        return;
+    }
+    // Only entering or leaving the window layout needs a reload: the other
+    // layouts can be switched live
+    if (windowLayoutActive() == m_windowLayoutActive) {
+        return;
+    }
+    m_layoutReloadPending = true;
+    // After the click has been handled, one reload for settings that change together
+    QTimer::singleShot(150, this, [this]() {
+        m_layoutReloadPending = false;
+        if (!m_inRebootMixxxView) {
+            rebootMixxxView();
+        }
+    });
 }
 
 bool MixxxMainWindow::loadConfiguredSkin() {
+    if (!m_bLayoutSettingsReset) {
+        // First skin load of this session
+        resetLayoutSettings();
+        m_bLayoutSettingsReset = true;
+    }
     // TODO: use std::shared_ptr throughout skin widgets instead of these hacky get() calls
     m_pCentralWidget = m_pSkinLoader->loadConfiguredSkin(this,
             &m_skinCreatedControls,
@@ -1476,7 +1636,11 @@ bool MixxxMainWindow::loadConfiguredSkin() {
     if (centralWidget() == m_pLaunchImage) {
         initializationProgressUpdate(100, "");
     }
+    /*emit skinLoaded();
+    return m_pCentralWidget != nullptr;*/
+
     emit skinLoaded();
+    connectLayoutReloadControls();
     return m_pCentralWidget != nullptr;
 }
 

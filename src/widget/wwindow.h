@@ -31,6 +31,9 @@ class WWindow : public WWidgetGroup {
     // Reads <Title> and <Fullscreen>
     void setupWindow(const QDomNode& node, const SkinContext& context);
 
+    // Remembers the place and size of the window (also used before a skin reload)
+    void saveWindowGeometry();
+
   protected:
     void showEvent(QShowEvent* pEvent) override;
     void hideEvent(QHideEvent* pEvent) override;
@@ -43,12 +46,13 @@ class WWindow : public WWidgetGroup {
     void closeWindow();
     void installMainWindowFilter();
     bool wantsFullScreen() const;
+    void toggleFullScreen();
     QScreen* chooseScreen() const;
     ConfigKey geometryKey() const;
-    void saveWindowGeometry();
 
     UserSettingsPointer m_pConfig;
     QPointer<WWidgetGroup> m_pContent;
     QPointer<QWidget> m_pMainWindow;
     bool m_bSkinFullscreen;
+    bool m_bFullScreen;
 };

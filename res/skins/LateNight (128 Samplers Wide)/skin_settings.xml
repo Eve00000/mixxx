@@ -612,12 +612,12 @@ Description:
           </WidgetGroup>
 
           <!-- Wide / Original Layout -->
-          <WidgetGroup>
+          <!--<WidgetGroup>
             <ObjectName></ObjectName>
             <SizePolicy>me,f</SizePolicy>
             <Layout>stacked</Layout>
             <Children>
-              <!-- translucent cover when Library is maximized -->
+              --><!-- translucent cover when Library is maximized --><!--
               <Template src="skins:LateNight/helpers/skin_settings_cover.xml">
                 <SetVariable name="Setting">[Skin],show_maximized_library</SetVariable>
               </Template>
@@ -637,7 +637,7 @@ Description:
                     <SizePolicy>me,f</SizePolicy>
                     <Layout>stacked</Layout>
                     <Children>
-                      <!-- translucent cover when Wide layout is not active -->
+                      --><!-- translucent cover when Wide layout is not active --><!--
                       <Template src="skins:LateNight/helpers/skin_settings_cover_inverted.xml">
                         <SetVariable name="Setting">[Skin],show_wide_layout</SetVariable>
                       </Template>
@@ -645,13 +645,13 @@ Description:
                         <SizePolicy>me,min</SizePolicy>
                         <Layout>vertical</Layout>
                         <Children>
-                          <!-- 3-pane waveform panel toggle -->
+                          --><!-- 3-pane waveform panel toggle --><!--
                           <Template src="skins:LateNight/helpers/skin_settings_button_2state.xml">
                             <SetVariable name="Text">Waveform Panel (3 panes)</SetVariable>
                             <SetVariable name="Setting">[Skin],wide_layout_waveforms_panel</SetVariable>
                           </Template>
 
-                          <!-- Waveforms right: 3-pane only. -->
+                          --><!-- Waveforms right: 3-pane only. --><!--
                           <WidgetGroup>
                             <Layout>stacked</Layout>
                             <Size>180min,18f</Size>
@@ -666,13 +666,13 @@ Description:
                             </Children>
                           </WidgetGroup>
 
-                          <!-- Library left: applies in BOTH 2-pane and 3-pane modes -->
+                          --><!-- Library left: applies in BOTH 2-pane and 3-pane modes --><!--
                           <Template src="skins:LateNight/helpers/skin_settings_button_2state.xml">
                             <SetVariable name="Text">Library left</SetVariable>
                             <SetVariable name="Setting">[Skin],wide_layout_library_left</SetVariable>
                           </Template>
 
-                          <!-- Waveforms bottom: 2-pane only. -->
+                          --><!-- Waveforms bottom: 2-pane only. --><!--
                           <WidgetGroup>
                             <Layout>stacked</Layout>
                             <Size>180min,18f</Size>
@@ -687,12 +687,12 @@ Description:
                             </Children>
                           </WidgetGroup>
 
-                          <!-- Waveform column height: 3-pane only. -->
+                          --><!-- Waveform column height: 3-pane only. --><!--
                           <WidgetGroup>
                             <Layout>stacked</Layout>
                             <Size>180min,54f</Size>
                             <Children>
-                              <!-- cover when not in 3-pane mode -->
+                              --><!-- cover when not in 3-pane mode --><!--
                               <Template src="skins:LateNight/helpers/skin_settings_cover_inverted.xml">
                                 <SetVariable name="Setting">[Skin],wide_layout_waveforms_panel</SetVariable>
                               </Template>
@@ -706,7 +706,102 @@ Description:
                 </Children>
               </WidgetGroup>
             </Children>
+          </WidgetGroup>-->
+          <WidgetGroup>
+            <SizePolicy>me,min</SizePolicy>
+            <Layout>vertical</Layout>
+            <Children>
+
+              <Template src="skins:LateNight/helpers/skin_settings_labelbutton_2state.xml">
+                <SetVariable name="Text">Wide Layout</SetVariable>
+                <SetVariable name="Setting">[Skin],show_wide_layout</SetVariable>
+                <SetVariable name="TooltipId">toggle_4decks</SetVariable>
+                <SetVariable name="Width">190me</SetVariable>
+              </Template>
+
+
+              <!-- NEW: top-level wide mode switch -->
+              <Template src="skins:LateNight/helpers/skin_settings_button_2state.xml">
+                <SetVariable name="Text">Split controls // library</SetVariable>
+                <SetVariable name="Setting">[Skin],wide_layout_split_controls_library</SetVariable>
+              </Template>
+
+              <!-- "Waveform Panel (3 panes)" -> waveforms in their own pane. -->
+              <!-- Only meaningful in split mode (split=1) in the new tree.  -->
+              <WidgetGroup>
+                <Layout>stacked</Layout>
+                <Size>180min,18f</Size>
+                <Children>
+                  <Template src="skins:LateNight/helpers/skin_settings_cover_inverted.xml">
+                    <SetVariable name="Setting">[Skin],wide_layout_split_controls_library</SetVariable>
+                  </Template>
+                  <Template src="skins:LateNight/helpers/skin_settings_button_2state.xml">
+                    <SetVariable name="Text">Waveform Panel (3 panes)</SetVariable>
+                    <SetVariable name="Setting">[Skin],wide_layout_waveforms_panel</SetVariable>
+                  </Template>
+                </Children>
+              </WidgetGroup>
+
+              <!-- "Waveforms Right" split=0 context. -->
+              <!-- Only meaningful when split=0 (i.e. waveforms | controls+library). -->
+              <WidgetGroup>
+                <Layout>stacked</Layout>
+                <Size>180min,18f</Size>
+                <Children>
+                  <Template src="skins:LateNight/helpers/skin_settings_cover.xml">
+                    <SetVariable name="Setting">[Skin],wide_layout_split_controls_library</SetVariable>
+                  </Template>
+                  <Template src="skins:LateNight/helpers/skin_settings_button_2state.xml">
+                    <SetVariable name="Text">Waveforms Right</SetVariable>
+                    <SetVariable name="Setting">[Skin],wide_layout_waveforms_right</SetVariable>
+                  </Template>
+                </Children>
+              </WidgetGroup>
+
+              <!-- "Waveforms Right" split=1, with waveforms pane. -->
+              <!-- Dimmed unless split=1 AND waveforms_panel=1. -->
+              <WidgetGroup>
+                <Layout>stacked</Layout>
+                <Size>180min,18f</Size>
+                <Children>
+                  <Template src="skins:LateNight/helpers/skin_settings_cover_inverted.xml">
+                    <SetVariable name="Setting">[Skin],wide_layout_split_controls_library</SetVariable>
+                  </Template>
+                  <WidgetGroup>
+                    <Layout>stacked</Layout>
+                    <SizePolicy>me,min</SizePolicy>
+                    <Children>
+                      <Template src="skins:LateNight/helpers/skin_settings_cover_inverted.xml">
+                        <SetVariable name="Setting">[Skin],wide_layout_waveforms_panel</SetVariable>
+                      </Template>
+                      <Template src="skins:LateNight/helpers/skin_settings_button_2state.xml">
+                        <SetVariable name="Text">Waveforms Right (3 pane)</SetVariable>
+                        <SetVariable name="Setting">[Skin],wide_layout_waveforms_right</SetVariable>
+                      </Template>
+                    </Children>
+                  </WidgetGroup>
+                </Children>
+              </WidgetGroup>
+
+              <!-- "Library left" split=1 only. -->
+              <WidgetGroup>
+                <Layout>stacked</Layout>
+                <Size>180min,18f</Size>
+                <Children>
+                  <Template src="skins:LateNight/helpers/skin_settings_cover_inverted.xml">
+                    <SetVariable name="Setting">[Skin],wide_layout_split_controls_library</SetVariable>
+                  </Template>
+                  <Template src="skins:LateNight/helpers/skin_settings_button_2state.xml">
+                    <SetVariable name="Text">Library left</SetVariable>
+                    <SetVariable name="Setting">[Skin],wide_layout_library_left</SetVariable>
+                  </Template>
+                </Children>
+              </WidgetGroup>
+
+            </Children>
           </WidgetGroup>
+
+
           <!-- Wide / Original Layout -->
 
 
