@@ -2,8 +2,11 @@
 
 #include <QMainWindow>
 #include <QString>
+#include <QThread>
 #include <memory>
+#include <vector>
 
+#include "mixer/nowplaying.h"
 #include "preferences/constants.h"
 #include "soundio/sounddevicestatus.h"
 #include "track/track_decl.h"
@@ -18,6 +21,8 @@ class LaunchImage;
 class VisualsManager;
 class WMainMenuBar;
 struct LibraryScanResultSummary;
+class OscReceiver;
+class ControlProxy;
 
 namespace mixxx {
 
@@ -74,8 +79,6 @@ class MixxxMainWindow : public QMainWindow {
     void slotDeveloperTools(bool enable);
     void slotDeveloperToolsClosed();
 
-    void slotUpdateWindowTitle(TrackPointer pTrack);
-
     /// warn the user when inputs are not configured.
     void slotNoMicrophoneInputConfigured();
     void slotNoAuxiliaryInputConfigured();
@@ -107,6 +110,8 @@ class MixxxMainWindow : public QMainWindow {
   private:
     void initializeWindow();
     void checkDirectRendering();
+    void oscEnable();
+    void onOscThreadFinished();
 
     /// Load skin to a QWidget that we set as the central widget.
     bool loadConfiguredSkin();
@@ -115,6 +120,11 @@ class MixxxMainWindow : public QMainWindow {
     bool confirmExit();
 #ifndef __APPLE__
     void alwaysHideMenuBarDlg();
+#endif
+    static void cleanUpTrackFileCacheCache(UserSettingsPointer pConfig);
+
+#ifdef __STEM__
+    void createSkinProxies();
 #endif
 
     QDialog::DialogCode soundDeviceErrorDlg(
@@ -162,4 +172,38 @@ class MixxxMainWindow : public QMainWindow {
     mixxx::preferences::ScreenSaver m_inhibitScreensaver;
 
     QSet<ControlObject*> m_skinCreatedControls;
+    QThread m_oscThread;
+    std::unique_ptr<OscReceiver> m_pOscReceiver;
+
+    std::unique_ptr<NowPlaying> m_pNowPlaying;
+
+    //// F11: fill all screens as one big canvas instead of only the current screen.
+    //// Returns true when the request was handled, false when the normal full
+    //// screen of one screen must be used (only one screen)
+    // bool setFullScreenAllScreens(bool toggle);
+
+    // bool m_bFullScreenAllScreens = false;
+    // QRect m_geometryBeforeAllScreens;
+    // Qt::WindowFlags m_windowFlagsBeforeAllScreens;
+    // Qt::WindowStates m_windowStateBeforeAllScreens;
+
+    // The layout settings of the skin (waveforms in a separate pane, left/right,
+    // separate window) are applied by reloading the skin. Switching them live
+    // leaves the spinnies and VU meters blank.
+    void connectLayoutReloadControls();
+    void slotLayoutSettingChanged();
+    bool windowLayoutActive() const;
+
+    // std::vector<std::unique_ptr<ControlProxy>> m_layoutReloadControls;
+    std::unique_ptr<ControlProxy> m_pLayoutSeparateControl;
+    std::unique_ptr<ControlProxy> m_pLayoutWindowControl;
+    // true: waveforms in a separate pane AND in a separate window
+    bool m_windowLayoutActive = false;
+
+    bool m_layoutReloadPending = false;
+
+    // The layout settings that open the waveforms in a separate pane or window
+    // are not kept between sessions: Mixxx always starts in the default layout
+    void resetLayoutSettings();
+    bool m_bLayoutSettingsReset = false;
 };

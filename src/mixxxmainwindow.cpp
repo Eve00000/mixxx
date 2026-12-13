@@ -1,10 +1,17 @@
 #include "mixxxmainwindow.h"
 
+#include <QAction>
+#include <QApplication>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QDebug>
 #include <QFileDialog>
+// #include <QGuiApplication>
+#include <QHash>
 #include <QOpenGLContext>
+// #include <QScreen>
+#include <QShortcut>
+#include <QTimer>
 #include <QUrl>
 
 #if defined(__LINUX__) && !defined(__ANDROID__)
@@ -17,8 +24,11 @@
 
 #include "widget/tooltipqopengl.h"
 #include "widget/winitialglwidget.h"
+// #include "widget/glwidgetrestart.h"
 #endif
 
+#include "control/controlproxy.h"
+#include "control/pollingcontrolproxy.h"
 #include "controllers/keyboard/keyboardeventfilter.h"
 #include "coreservices.h"
 #include "defs_urls.h"
@@ -31,6 +41,8 @@
 #include "broadcast/broadcastmanager.h"
 #endif
 #include "control/controlindicatortimer.h"
+// EVE -> clean up TrackFileCache cache
+#include "engine/cachingreader/cachingreader.h"
 #include "library/library.h"
 #include "library/library_decl.h"
 #include "library/library_prefs.h"
@@ -39,8 +51,11 @@
 #endif
 #include "library/library_prefs.h"
 #include "library/trackcollectionmanager.h"
+#include "mixer/nowplaying.h"
 #include "mixer/playerinfo.h"
 #include "mixer/playermanager.h"
+#include "osc/oscfunctions.h"
+#include "osc/oscreceiver.cpp"
 #include "recording/recordingmanager.h"
 #include "skin/legacy/launchimage.h"
 #include "skin/skinloader.h"
@@ -60,6 +75,7 @@
 #include "waveform/waveformwidgetfactory.h"
 #include "widget/wglwidget.h"
 #include "widget/wmainmenubar.h"
+#include "widget/wwindow.h"
 
 #ifdef __VINYLCONTROL__
 #include "vinylcontrol/vinylcontrolmanager.h"
@@ -113,6 +129,13 @@ MixxxMainWindow::MixxxMainWindow(std::shared_ptr<mixxx::CoreServices> pCoreServi
             &MixxxMainWindow::slotLibraryScanSummaryDlg);
 
     createMenuBar();
+    // Developer shortcut: refresh the OpenGL windows of the spinnies and VU meters
+    /*auto* pRefreshGlShortcut = new QShortcut(
+            QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F9), this);
+    connect(pRefreshGlShortcut, &QShortcut::activated, this, [this]() {
+        glwidgetrestart::refreshGlWidgets(this);
+    });*/
+
     m_pMenuBar->hide();
 
     initializeWindow();
@@ -127,6 +150,7 @@ MixxxMainWindow::MixxxMainWindow(std::shared_ptr<mixxx::CoreServices> pCoreServi
 
     m_pGuiTick = new GuiTick();
     m_pVisualsManager = new VisualsManager();
+    oscEnable();
 }
 
 #ifdef MIXXX_USE_QOPENGL
@@ -428,10 +452,10 @@ void MixxxMainWindow::initialize() {
             this,
             &MixxxMainWindow::slotNoVinylControlInputConfigured);
 
-    connect(&PlayerInfo::instance(),
-            &PlayerInfo::currentPlayingTrackChanged,
-            this,
-            &MixxxMainWindow::slotUpdateWindowTitle);
+    m_pNowPlaying = std::make_unique<NowPlaying>(
+            m_pCoreServices->getSettings(),
+            this);
+    m_pNowPlaying->initialize();
 
     // Start Auto DJ if the cmdline arg is passed.
     if (CmdlineArgs::Instance().getStartAutoDJ()) {
@@ -447,8 +471,19 @@ void MixxxMainWindow::initialize() {
 }
 
 MixxxMainWindow::~MixxxMainWindow() {
+    // Disconnect first: switching the layout settings back must not reload the skin
+    m_pLayoutSeparateControl.reset();
+    m_pLayoutWindowControl.reset();
+    resetLayoutSettings();
+
     Timer t("~MixxxMainWindow");
     t.start();
+
+    // Clean up TrackFileCache files only if they were actually used and TrackFileCache is enabled
+    cleanUpTrackFileCacheCache(m_pCoreServices->getSettings());
+
+    // Do not save the geometry of the window that fills all screens
+    // setFullScreenAllScreens(false);
 
     // Save the current window state (position, maximized, etc)
     // Note(ronso0): Unfortunately saveGeometry() also stores the fullscreen state.
@@ -474,6 +509,15 @@ MixxxMainWindow::~MixxxMainWindow() {
             QString(saveGeometry().toBase64()));
     m_pCoreServices->getSettings()->set(ConfigKey("[MainWindow]", "state"),
             QString(saveState().toBase64()));
+
+    // set skin back to default in case it was used with a separate
+    // waveformswindo
+    // m_pCoreServices->getSettings()->setValue(ConfigKey("[Skin]",
+    // "normal_layout_waveforms_separate"), 0.0);
+    // m_pCoreServices->getSettings()->setValue(ConfigKey("[Skin]",
+    // "normal_layout_waveforms_right"), 0.0);
+    // m_pCoreServices->getSettings()->setValue(ConfigKey("[Skin]",
+    // "normal_layout_waveforms_separate_window"), 0.0);
 
     // GUI depends on KeyboardEventFilter, PlayerManager, Library
     qDebug() << t.elapsed(false).debugMillisWithUnit() << "deleting skin";
@@ -537,9 +581,24 @@ MixxxMainWindow::~MixxxMainWindow() {
     qDebug() << t.elapsed(false).debugMillisWithUnit() << "deleting ControllerManager";
 
     WaveformWidgetFactory::destroy();
-
     delete m_pGuiTick;
     delete m_pVisualsManager;
+
+    if (m_pOscReceiver) {
+        qDebug() << "[MIXXXMAINWINDOW] -> [OSCRECEIVER] -> Stopping OSC Receiver before shutdown";
+        m_pOscReceiver->stop();
+        if (m_oscThread.isRunning()) {
+            m_oscThread.quit();
+            if (!m_oscThread.wait(3000)) {
+                qWarning()
+                        << "[MIXXXMAINWINDOW] -> [OSCRECEIVER] -> OSC thread "
+                           "did not stop in time, forcing termination.";
+                m_oscThread.terminate();
+                m_oscThread.wait();
+            }
+        }
+        qDebug() << "[MIXXXMAINWINDOW] -> [OSCRECEIVER] -> OSC Receiver stopped and cleaned up";
+    }
 }
 
 void MixxxMainWindow::initializeWindow() {
@@ -571,7 +630,6 @@ void MixxxMainWindow::initializeWindow() {
                     .toUtf8()));
 
     setWindowIcon(QIcon(MIXXX_ICON_PATH));
-    slotUpdateWindowTitle(TrackPointer());
 }
 
 #ifndef __APPLE__
@@ -772,27 +830,6 @@ QDialog::DialogCode MixxxMainWindow::noOutputDlg(bool* continueClicked) {
             return QDialog::Rejected;
         }
     }
-}
-
-void MixxxMainWindow::slotUpdateWindowTitle(TrackPointer pTrack) {
-    QString appTitle = VersionStore::applicationName();
-    QString filePath;
-
-    // If we have a track, use getInfo() to format a summary string and prepend
-    // it to the title.
-    // TODO(rryan): Does this violate Mac App Store policies?
-    if (pTrack) {
-        QString trackInfo = pTrack->getInfo();
-        if (!trackInfo.isEmpty()) {
-            appTitle = QString("%1 | %2").arg(trackInfo, appTitle);
-        }
-        filePath = pTrack->getLocation();
-    }
-    setWindowTitle(appTitle);
-
-    // Display a draggable proxy icon for the track in the title bar on
-    // platforms that support it, e.g. macOS
-    setWindowFilePath(filePath);
 }
 
 void MixxxMainWindow::createMenuBar() {
@@ -1090,7 +1127,75 @@ void MixxxMainWindow::slotDeveloperToolsClosed() {
     m_pDeveloperToolsDlg = nullptr;
 }
 
+// bool MixxxMainWindow::setFullScreenAllScreens(bool toggle) {
+//     if (!toggle) {
+//         if (!m_bFullScreenAllScreens) {
+//             // Not in this mode: the normal full screen code handles it
+//             return false;
+//         }
+//         m_bFullScreenAllScreens = false;
+//         setWindowFlags(m_windowFlagsBeforeAllScreens);
+//         if (m_windowStateBeforeAllScreens.testFlag(Qt::WindowMaximized)) {
+//             showMaximized();
+//         } else {
+//             setGeometry(m_geometryBeforeAllScreens);
+//             showNormal();
+//         }
+//         emit fullScreenChanged(false);
+//         return true;
+//     }
+//
+//     // if (m_bFullScreenAllScreens) {
+//     //     return true;
+//     // }
+//     if (m_bFullScreenAllScreens) {
+//         return true;
+//     }
+//     // One window over all screens is a user choice (Interface preferences, default
+//     // on). It cannot work on Wayland (a window cannot be placed or span outputs
+//     // there) and not together with a separate skin window: those use the normal
+//     // full screen, each window on its own screen.
+//     if (!m_pCoreServices->getSettings()->getValue(
+//                 ConfigKey(QStringLiteral("[Config]"), QStringLiteral("FullScreenAllScreens")),
+//                 true) ||
+//             QGuiApplication::platformName().startsWith(QLatin1String("wayland")) ||
+//             !findChildren<WWindow*>().isEmpty()) {
+//         return false;
+//     }
+//
+//     const QList<QScreen*> screens = QGuiApplication::screens();
+//     if (screens.size() < 2) {
+//         // One screen: the normal full screen is the same thing
+//         return false;
+//     }
+//
+//     // The rectangle that covers all screens (in the coordinates of the virtual desktop)
+//     QRect allScreens;
+//     for (const QScreen* pScreen : screens) {
+//         allScreens = allScreens.united(pScreen->geometry());
+//     }
+//
+//     m_geometryBeforeAllScreens = geometry();
+//     m_windowFlagsBeforeAllScreens = windowFlags();
+//     m_windowStateBeforeAllScreens = windowState();
+//     m_bFullScreenAllScreens = true;
+//
+//     // Changing the window flags hides the window: set everything, then show it
+//     setWindowFlags(m_windowFlagsBeforeAllScreens | Qt::FramelessWindowHint);
+//     setWindowState(windowState() & ~(Qt::WindowMaximized | Qt::WindowFullScreen));
+//     setGeometry(allScreens);
+//     show();
+//     raise();
+//     activateWindow();
+//     emit fullScreenChanged(true);
+//     return true;
+// }
+
 void MixxxMainWindow::slotViewFullScreen(bool toggle) {
+    // F11 fills all screens as one big canvas when there is more than one screen
+    // if (setFullScreenAllScreens(toggle)) {
+    //    return;
+    //}
     if (isFullScreen() == toggle) {
         return;
     }
@@ -1318,7 +1423,46 @@ void MixxxMainWindow::slotTooltipModeChanged(mixxx::preferences::Tooltips tt) {
 #endif
 }
 
+// Temporary diagnostic: why do the menu bar and the shortcuts stop working
+// after a reload?
+static void dumpShortcutState(QWidget* pWindow, const QWidget* pMenuBar, const char* when) {
+    qWarning() << "=== shortcut state" << when << "menuBar" << pMenuBar
+               << "visible" << (pMenuBar && pMenuBar->isVisible())
+               << "windowActive" << pWindow->isActiveWindow()
+               << "activeWindow" << QApplication::activeWindow()
+               << "focusWidget" << QApplication::focusWidget();
+    const QList<QAction*> actions = pWindow->findChildren<QAction*>();
+    QHash<QString, QStringList> actionsByShortcut;
+    for (const QAction* pAction : actions) {
+        const QList<QKeySequence> sequences = pAction->shortcuts();
+        for (const QKeySequence& sequence : sequences) {
+            actionsByShortcut[sequence.toString()].append(pAction->text());
+        }
+    }
+    for (auto it = actionsByShortcut.constBegin(); it != actionsByShortcut.constEnd(); ++it) {
+        if (it.value().size() > 1) {
+            qWarning() << "  AMBIGUOUS shortcut" << it.key() << it.value();
+        }
+    }
+    qWarning() << "  actions" << actions.size() << "shortcut keys" << actionsByShortcut.size()
+               << "QShortcut objects" << pWindow->findChildren<QShortcut*>().size();
+    for (const QAction* pAction : actions) {
+        if (pAction->shortcut() == QKeySequence(Qt::Key_F11)) {
+            qWarning() << "  F11 action" << pAction->text() << "enabled" << pAction->isEnabled()
+                       << "context" << pAction->shortcutContext();
+            const QList<QObject*> objects = pAction->associatedObjects();
+            for (const QObject* pObject : objects) {
+                const QWidget* pWidget = qobject_cast<const QWidget*>(pObject);
+                qWarning() << "     in" << pObject << "visible"
+                           << (pWidget && pWidget->isVisible());
+            }
+        }
+    }
+}
+
 void MixxxMainWindow::rebootMixxxView() {
+    dumpShortcutState(this, &*m_pMenuBar, "before reboot");
+
     qDebug() << "Now in rebootMixxxView...";
     m_inRebootMixxxView = true;
 
@@ -1337,9 +1481,21 @@ void MixxxMainWindow::rebootMixxxView() {
         // we delete the main widget (ie. all WBaseWidgets) to prevent
         // KeyboardEventFilter accessing dangling pointers, just in case a
         // shortcuts/tooltip update is triggered while we re/load a skin.
+
+        // The windows of the skin (eg the waveform window) are deleted with it:
+        // remember where they were
+        const QList<WWindow*> skinWindows = m_pCentralWidget->findChildren<WWindow*>();
+        for (WWindow* pWindow : skinWindows) {
+            pWindow->saveWindowGeometry();
+        }
+
         m_pCoreServices->getKeyboardEventFilter()->clearWidgets();
         m_pCentralWidget->hide();
         WaveformWidgetFactory::instance()->destroyWidgets();
+
+        // Detach shared GL context before destroying the widget tree
+        SharedGLContext::setWidget(nullptr);
+
         delete m_pCentralWidget;
         m_pCentralWidget = nullptr;
     }
@@ -1363,6 +1519,13 @@ void MixxxMainWindow::rebootMixxxView() {
         // m_pWidgetParent is NULL, we can't continue.
         return;
     }
+
+    // Recreate the hidden GL context root before the new skin's widgets initialize
+    auto* pContextWidget = new WGLWidget(this);
+    pContextWidget->setGeometry(QRect(0, 0, 3, 3));
+    pContextWidget->hide();
+    SharedGLContext::setWidget(pContextWidget);
+
     m_pMenuBar->setStyleSheet(m_pCentralWidget->styleSheet());
 
     setCentralWidget(m_pCentralWidget);
@@ -1390,9 +1553,82 @@ void MixxxMainWindow::rebootMixxxView() {
 
     m_inRebootMixxxView = false;
     qDebug() << "rebootMixxxView DONE";
+    dumpShortcutState(this, &*m_pMenuBar, "after reboot");
+}
+
+bool MixxxMainWindow::windowLayoutActive() const {
+    return m_pLayoutSeparateControl && m_pLayoutWindowControl &&
+            m_pLayoutSeparateControl->get() > 0.0 && m_pLayoutWindowControl->get() > 0.0;
+}
+
+void MixxxMainWindow::resetLayoutSettings() {
+    const QStringList items = {QStringLiteral("normal_layout_waveforms_separate"),
+            QStringLiteral("normal_layout_waveforms_right"),
+            QStringLiteral("normal_layout_waveforms_separate_window")};
+    UserSettingsPointer pConfig = m_pCoreServices->getSettings();
+    for (const QString& item : items) {
+        // The value that the skin reads when it is loaded
+        pConfig->setValue(ConfigKey(QStringLiteral("[Skin]"), item), 0);
+        // The control, when the skin is loaded (at startup it does not exist
+        // yet and this does nothing): the value that is saved at exit
+        PollingControlProxy proxy(QStringLiteral("[Skin]"),
+                item,
+                ControlFlag::AllowMissingOrInvalid);
+        proxy.set(0.0);
+    }
+}
+
+void MixxxMainWindow::connectLayoutReloadControls() {
+    // The controls of the previous skin are gone: connect to those of the new skin
+    m_pLayoutSeparateControl = std::make_unique<ControlProxy>(
+            ConfigKey(QStringLiteral("[Skin]"),
+                    QStringLiteral("normal_layout_waveforms_separate")),
+            this,
+            ControlFlag::AllowMissingOrInvalid);
+    m_pLayoutWindowControl = std::make_unique<ControlProxy>(
+            ConfigKey(QStringLiteral("[Skin]"),
+                    QStringLiteral("normal_layout_waveforms_separate_window")),
+            this,
+            ControlFlag::AllowMissingOrInvalid);
+    if (!m_pLayoutSeparateControl->valid() || !m_pLayoutWindowControl->valid()) {
+        // Another skin without these settings
+        m_pLayoutSeparateControl.reset();
+        m_pLayoutWindowControl.reset();
+        m_windowLayoutActive = false;
+        return;
+    }
+    m_windowLayoutActive = windowLayoutActive();
+    m_pLayoutSeparateControl->connectValueChanged(
+            this, &MixxxMainWindow::slotLayoutSettingChanged);
+    m_pLayoutWindowControl->connectValueChanged(
+            this, &MixxxMainWindow::slotLayoutSettingChanged);
+}
+
+void MixxxMainWindow::slotLayoutSettingChanged() {
+    if (m_inRebootMixxxView || m_layoutReloadPending) {
+        return;
+    }
+    // Only entering or leaving the window layout needs a reload: the other
+    // layouts can be switched live
+    if (windowLayoutActive() == m_windowLayoutActive) {
+        return;
+    }
+    m_layoutReloadPending = true;
+    // After the click has been handled, one reload for settings that change together
+    QTimer::singleShot(150, this, [this]() {
+        m_layoutReloadPending = false;
+        if (!m_inRebootMixxxView) {
+            rebootMixxxView();
+        }
+    });
 }
 
 bool MixxxMainWindow::loadConfiguredSkin() {
+    if (!m_bLayoutSettingsReset) {
+        // First skin load of this session
+        resetLayoutSettings();
+        m_bLayoutSettingsReset = true;
+    }
     // TODO: use std::shared_ptr throughout skin widgets instead of these hacky get() calls
     m_pCentralWidget = m_pSkinLoader->loadConfiguredSkin(this,
             &m_skinCreatedControls,
@@ -1400,7 +1636,11 @@ bool MixxxMainWindow::loadConfiguredSkin() {
     if (centralWidget() == m_pLaunchImage) {
         initializationProgressUpdate(100, "");
     }
+    /*emit skinLoaded();
+    return m_pCentralWidget != nullptr;*/
+
     emit skinLoaded();
+    connectLayoutReloadControls();
     return m_pCentralWidget != nullptr;
 }
 
@@ -1621,4 +1861,169 @@ void MixxxMainWindow::initializationProgressUpdate(int progress, const QString& 
         m_pLaunchImage->progress(progress, serviceName);
     }
     qApp->processEvents();
+}
+
+void MixxxMainWindow::oscEnable() {
+    // Check if m_pCoreServices is ready
+    if (!m_pCoreServices) {
+        qDebug() << "[MIXXXMAINWINDOW] -> m_pCoreServices is not ready, "
+                    "delaying OSC initialization...";
+        QTimer::singleShot(3000, this, [this]() { oscEnable(); }); // Retry after 3 seconds
+        return;
+    }
+
+    // Check if OSC is enabled in settings
+    if (m_pCoreServices->getSettings()->getValue<bool>(ConfigKey("[OSC]", "OscEnabled"))) {
+        qDebug() << "[MIXXXMAINWINDOW] -> Mixxx OSC Service Enabled";
+        int ckOscPortInInt = m_pCoreServices->getSettings()
+                                     ->getValue(ConfigKey("[OSC]", "OscPortIn"))
+                                     .toInt();
+        if (!m_pOscReceiver) {
+            m_pOscReceiver = std::make_unique<OscReceiver>(m_pCoreServices->getSettings());
+            m_pOscReceiver->moveToThread(&m_oscThread);
+
+            qDebug() << "[MIXXXMAINWINDOW] -> Calling loadOscConfiguration";
+            m_pOscReceiver->loadOscConfiguration(m_pCoreServices->getSettings());
+
+            // Add a 3-second delay before starting the thread
+            QTimer::singleShot(3000, this, [this, ckOscPortInInt]() {
+                qDebug() << "[MIXXXMAINWINDOW] -> Starting OSC thread after delay...";
+                connect(&m_oscThread,
+                        &QThread::started,
+                        m_pOscReceiver.get(),
+                        [this, ckOscPortInInt]() {
+                            m_pOscReceiver->startOscReceiver(ckOscPortInInt);
+                        });
+                connect(&m_oscThread,
+                        &QThread::finished,
+                        this,
+                        &MixxxMainWindow::onOscThreadFinished);
+                m_oscThread.start();
+
+                // Start a timer to periodically check responsiveness
+                QTimer* responsivenessTimer = new QTimer(this);
+                connect(responsivenessTimer, &QTimer::timeout, this, [this]() {
+                    if (m_pOscReceiver) {
+                        m_pOscReceiver->checkResponsiveness();
+                    }
+                });
+                responsivenessTimer->start(5000); // Check every 5 seconds
+            });
+        }
+    } else {
+        qDebug() << "[MIXXXMAINWINDOW] -> Mixxx OSC Service NOT Enabled";
+
+        if (m_pOscReceiver) {
+            // Ensure stop is implemented properly in OscReceiver
+            m_pOscReceiver->stop();
+            // Request interruption
+            m_oscThread.requestInterruption();
+            // Quit the thread gracefully
+            m_oscThread.quit();
+            // Wait for the thread to finish with a timeout
+            if (!m_oscThread.wait(3000)) {
+                qWarning() << "[MIXXXMAINWINDOW] -> OSC thread did not stop in "
+                              "time, forcing termination.";
+                m_oscThread.terminate(); // Forcibly terminate if not stopped in time
+            }
+            // Reset the receiver pointer & delete the object
+            m_pOscReceiver.reset();
+        }
+    }
+}
+
+void MixxxMainWindow::onOscThreadFinished() {
+    qDebug() << "[MIXXXMAINWINDOW] -> OSC thread finished";
+
+    // Safely delete the receiver object once the thread has finished
+    if (m_pOscReceiver) {
+        // Ensure the receiver object is deleted in the main thread
+        m_pOscReceiver->deleteLater();
+        // Reset the unique pointer to null
+        m_pOscReceiver.reset();
+    }
+}
+
+void MixxxMainWindow::cleanUpTrackFileCacheCache(UserSettingsPointer pConfig) {
+    if (!pConfig) {
+        return;
+    }
+
+    bool trackFileCacheEnabled = pConfig->getValue<bool>(
+            ConfigKey("[TrackFileCache]", "Enabled"), false);
+
+    if (!trackFileCacheEnabled) {
+        qDebug() << "TrackFileCache cleanup skipped - disabled in config";
+        return;
+    }
+
+    QString trackFileCachePath;
+#ifdef Q_OS_WIN
+    trackFileCachePath = pConfig->getValueString(
+            ConfigKey("[TrackFileCache]", "WindowsPath"));
+#else
+    trackFileCachePath = pConfig->getValueString(
+            ConfigKey("[TrackFileCache]", "UnixPath"));
+#endif
+
+    if (trackFileCachePath.isEmpty()) {
+        qDebug() << "TrackFileCache cleanup skipped - no path configured";
+        return;
+    }
+
+    qDebug() << "Cleaning up TrackFileCache files from:" << trackFileCachePath;
+    CachingReaderWorker::cleanupAllTrackFileCacheFiles(trackFileCachePath);
+}
+
+void MixxxMainWindow::createSkinProxies() {
+#ifdef __STEM__
+    if (!ControlObject::getControl(ConfigKey("[Skin]", "show_original_premix"))) {
+        auto* pControl = new ControlPushButton(
+                ConfigKey("[Skin]", "show_original_premix"),
+                /*bPersist*/ true);
+        pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
+        pControl->setDefaultValue(1.0);
+        pControl->set(1.0);
+    }
+    if (!ControlObject::getControl(ConfigKey("[Skin]", "stem_premix_toggle_mode"))) {
+        auto* pControl = new ControlPushButton(
+                ConfigKey("[Skin]", "stem_premix_toggle_mode"),
+                /*bPersist*/ true);
+        pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
+        pControl->setDefaultValue(1.0);
+        pControl->set(1.0);
+    }
+    // if (!ControlObject::getControl(ConfigKey("[Channel1]", "stem_controls_expanded"))) {
+    //     auto* pControl = new ControlPushButton(
+    //             ConfigKey("[Channel1]", "stem_controls_expanded"),
+    //             /*bPersist*/ true);
+    //     pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
+    //     pControl->setDefaultValue(1.0);
+    //     pControl->set(1.0);
+    // }
+    // if (!ControlObject::getControl(ConfigKey("[Channel2]", "stem_controls_expanded"))) {
+    //     auto* pControl = new ControlPushButton(
+    //             ConfigKey("[Channel2]", "stem_controls_expanded"),
+    //             /*bPersist*/ true);
+    //     pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
+    //     pControl->setDefaultValue(1.0);
+    //     pControl->set(1.0);
+    // }
+    // if (!ControlObject::getControl(ConfigKey("[Channel3]", "stem_controls_expanded"))) {
+    //     auto* pControl = new ControlPushButton(
+    //             ConfigKey("[Channel3]", "stem_controls_expanded"),
+    //             /*bPersist*/ true);
+    //     pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
+    //     pControl->setDefaultValue(1.0);
+    //     pControl->set(1.0);
+    // }
+    // if (!ControlObject::getControl(ConfigKey("[Channel4]", "stem_controls_expanded"))) {
+    //     auto* pControl = new ControlPushButton(
+    //             ConfigKey("[Channel4]", "stem_controls_expanded"),
+    //             /*bPersist*/ true);
+    //     pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
+    //     pControl->setDefaultValue(1.0);
+    //     pControl->set(1.0);
+    // }
+#endif
 }

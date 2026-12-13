@@ -4,6 +4,7 @@
 
 #include "control/controlobject.h"
 #include "moc_wwidgetstack.cpp"
+#include "widget/glwidgetrestart.h"
 
 WidgetStackControlListener::WidgetStackControlListener(
         QObject* pParent, ControlObject* pControl, int index)
