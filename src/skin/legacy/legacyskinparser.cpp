@@ -85,6 +85,7 @@
 #include "widget/wstemcontrolborder.h"
 #include "widget/wstemlabel.h"
 #endif
+#include "widget/wsizewatcher.h"
 #include "widget/wtime.h"
 #include "widget/wtrackproperty.h"
 #include "widget/wtrackwidgetgroup.h"
@@ -669,6 +670,8 @@ QList<QWidget*> LegacySkinParser::parseNode(const QDomElement& node) {
         result = wrapWidget(parseStandardWidget<WSingletonContainer>(node));
     } else if (nodeName == "Window") {
         result = wrapWidget(parseWindow(node));
+    } else if (nodeName == "SizeWatcher") {
+        result = wrapWidget(parseSizeWatcher(node));
     } else {
         SKIN_WARNING(node,
                 *m_pContext,
@@ -809,6 +812,13 @@ QWidget* LegacySkinParser::parseWidgetGroup(const QDomElement& node) {
 //     parseChildren(node, pWindow);
 //     return nullptr;
 // }
+
+QWidget* LegacySkinParser::parseSizeWatcher(const QDomElement& node) {
+    // A watcher without size: it watches the group it is in, see WSizeWatcher
+    WSizeWatcher* pWatcher = new WSizeWatcher(m_pParent);
+    pWatcher->setup(node, *m_pContext);
+    return pWatcher;
+}
 
 QWidget* LegacySkinParser::parseWindow(const QDomElement& node) {
     // The placeholder is part of the layout of the skin, the window itself is
@@ -1073,6 +1083,7 @@ QWidget* LegacySkinParser::parseStemLabelWidget(const QDomElement& element) {
                 QStringLiteral("No player found for group: %1").arg(group));
         return nullptr;
     }
+    // qDebug() << "[LEGACYSKINPARSER] -> Group = " << group;
 
     connect(pPlayer,
             &BaseTrackPlayer::newTrackLoaded,

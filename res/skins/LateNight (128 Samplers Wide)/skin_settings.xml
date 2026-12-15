@@ -798,6 +798,17 @@ Description:
                 </Children>
               </WidgetGroup>
 
+              <WidgetGroup>
+                <Layout>stacked</Layout>
+                <Size>180min,18f</Size>
+                <Children>
+                  <Template src="skins:LateNight/helpers/skin_settings_button_2state.xml">
+                    <SetVariable name="Text">Stem Controls Collapsed Vertical</SetVariable>
+                    <SetVariable name="Setting">[Skin],stem_controls_collapsed_vertical</SetVariable>
+                  </Template>
+                </Children>
+              </WidgetGroup>
+
             </Children>
           </WidgetGroup>
 

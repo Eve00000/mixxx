@@ -1,12 +1,10 @@
 <Template>
   <SetVariable name="StemGroup">[Channel<Variable name="ChanNum"/>_Stem<Variable name="StemNum"/>]</SetVariable>
-
   <WidgetGroup>
     <ObjectName>StemChannel_ControlContainer</ObjectName>
     <Layout>horizontal</Layout>
     <SizePolicy>min,min</SizePolicy>
     <Children>
-
       <StemLabel>
         <TooltipId>StemLabel</TooltipId>
         <ObjectName>StemLabel</ObjectName>
@@ -58,7 +56,6 @@
         <ArcColor><Variable name="ArcColorGain"/></ArcColor>
         <ArcThickness><Variable name="ArcThickness"/></ArcThickness>
         <ArcRoundCaps><Variable name="ArcRoundCaps"/></ArcRoundCaps>
-        <!-- <KnobCenterYOffset>1.998</KnobCenterYOffset> -->
         <Connection>
           <ConfigKey><Variable name="StemGroup"/>,volume</ConfigKey>
         </Connection>

@@ -1,10 +1,9 @@
 <Template>
   <SetVariable name="StemGroup">[Channel<Variable name="ChanNum"/>_Stem<Variable name="StemNum"/>]</SetVariable>
-
   <WidgetGroup>
     <ObjectName>StemChannel_Collapsed</ObjectName>
     <Layout>horizontal</Layout>
-    <SizePolicy>30f,30f</SizePolicy>
+    <SizePolicy>60f,30f</SizePolicy>
     <Children>
       <WidgetGroup>
         <Size>6f,26f</Size>

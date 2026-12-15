@@ -1900,6 +1900,7 @@ add_library(
   src/widget/wwaveformviewer.cpp
   src/widget/wwidget.cpp
   src/widget/wwidgetgroup.cpp
+  src/widget/wsizewatcher.cpp
   src/widget/wwindow.cpp
   #  src/widget/glwidgetrestart.cpp
   src/widget/wwidgetstack.cpp

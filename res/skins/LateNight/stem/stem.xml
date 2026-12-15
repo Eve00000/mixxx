@@ -1,16 +1,4 @@
 <Template>
-  <!--SingletonDefinition>
-    <ObjectName>Stem_Expander_<Variable name="ChanNum"/>_Singleton</ObjectName>
-    <Children>
-      <Template src="skins:LateNight/stem/stem_expand_button.xml">
-        <SetVariable name="ChanNum"><Variable name="ChanNum"/></SetVariable>
-      </Template>
-    </Children>
-  </SingletonDefinition-->
-
-  <SetVariable name="Group">[Channel<Variable name="ChanNum"/>]</SetVariable>
-  <SetVariable name="ChanNum"><Variable name="ChanNum"/></SetVariable>
-
   <WidgetGroup>
     <ObjectName>StemContainer_<Variable name="ChanNum"/></ObjectName>
     <Layout>horizontal</Layout>
@@ -21,7 +9,6 @@
       <WidgetGroup>
         <ObjectName>StemRowCollapsed</ObjectName>
         <Layout>horizontal</Layout>
-        <!--SizePolicy>min,60</SizePolicy-->
         <Size>min,60</Size>
         <Children>
           <WidgetGroup>
@@ -36,7 +23,6 @@
             </Children>
             <Connection>
               <ConfigKey persist="true">[Skin],show_original_premix</ConfigKey>
-              <!--Transform><Not/></Transform-->
               <BindProperty>visible</BindProperty>
             </Connection>
           </WidgetGroup>
@@ -99,7 +85,7 @@
         </Children>
         <Connection>
           <ConfigKey persist="true">[Channel<Variable name="ChanNum"/>],stem_controls_expanded</ConfigKey>
-          <Transform><Not/></Transform>
+          <Transform><IsEqual>0</IsEqual></Transform>
           <BindProperty>visible</BindProperty>
         </Connection>
       </WidgetGroup>
@@ -125,7 +111,6 @@
             </Children>
             <Connection>
               <ConfigKey persist="true">[Skin],show_original_premix</ConfigKey>
-              <!--Transform><Not/></Transform-->
               <BindProperty>visible</BindProperty>
             </Connection>
           </WidgetGroup>
@@ -189,6 +174,7 @@
         <Connection>
           <ConfigKey persist="true">[Channel<Variable name="ChanNum"/>],stem_controls_expanded</ConfigKey>
           <BindProperty>visible</BindProperty>
+          <Transform><IsEqual>1</IsEqual></Transform>
         </Connection>
       </WidgetGroup>
 

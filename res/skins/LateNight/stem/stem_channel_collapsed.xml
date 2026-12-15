@@ -1,12 +1,10 @@
 <Template>
   <SetVariable name="StemGroup">[Channel<Variable name="ChanNum"/>_Stem<Variable name="StemNum"/>]</SetVariable>
-
   <WidgetGroup>
     <ObjectName>StemChannel_Collapsed</ObjectName>
     <Layout>horizontal</Layout>
     <SizePolicy>60f,30f</SizePolicy>
     <Children>
-
       <Label>
         <ObjectName>StemLabelShort</ObjectName>
         <Size>5f,18f</Size>
@@ -54,7 +52,6 @@
         <ArcColor><Variable name="ArcColorGain"/></ArcColor>
         <ArcThickness><Variable name="ArcThickness"/></ArcThickness>
         <ArcRoundCaps><Variable name="ArcRoundCaps"/></ArcRoundCaps>
-        <!-- <KnobCenterYOffset>1.998</KnobCenterYOffset> -->
         <Connection>
           <ConfigKey><Variable name="StemGroup"/>,volume</ConfigKey>
         </Connection>
@@ -64,9 +61,7 @@
         <ObjectName>StemLabelShort</ObjectName>
         <Size>5f,18f</Size>
         <Alignment>left</Alignment>
-        <!--Text><Variable name="StemNum"/></Text-->
       </Label>
-
     </Children>
   </WidgetGroup>
 </Template>
