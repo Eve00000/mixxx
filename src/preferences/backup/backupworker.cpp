@@ -146,6 +146,41 @@ QString BackupWorker::resolveDocumentsDir() {
 }
 
 bool BackupWorker::copySettingsToTempDir(const QString& settingsDir, const QString& tempDirPath) {
+    // --- Clean all *_temp leftover dirs in the parent of tempDirPath ---
+    {
+        const QString cleanPath = QDir::cleanPath(tempDirPath);
+        const QFileInfo tempInfo(cleanPath);
+        const QString parentPath = tempInfo.absolutePath(); // one level up
+        QDir parent(parentPath);
+
+        if (!parent.exists()) {
+            qWarning() << "[Backup] -> [BackupWorker] -> parent does not exist:"
+                       << parentPath;
+        } else {
+            parent.setFilter(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+            const QFileInfoList entries = parent.entryInfoList();
+            for (const QFileInfo& fi : entries) {
+                if (fi.isSymLink()) {
+                    continue;
+                }
+                if (!fi.fileName().endsWith(QStringLiteral("_temp"))) {
+                    continue;
+                }
+                // Don't delete the temp dir we're about to copy into
+                if (QDir::cleanPath(fi.absoluteFilePath()) == cleanPath) {
+                    continue;
+                }
+                if (QDir(fi.absoluteFilePath()).removeRecursively()) {
+                    qDebug() << "[Backup] -> [BackupWorker] -> removed stale temp dir"
+                             << fi.absoluteFilePath();
+                } else {
+                    qWarning() << "[Backup] -> [BackupWorker] -> failed to remove"
+                               << fi.absoluteFilePath();
+                }
+            }
+        }
+    }
+
 #if defined(Q_OS_WIN)
     const QString robocopyLog = QDir::toNativeSeparators(
             QDir::tempPath() + QStringLiteral("/mixxx-backup-robocopy.log"));
