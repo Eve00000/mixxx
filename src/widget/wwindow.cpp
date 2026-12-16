@@ -89,6 +89,10 @@ void WWindow::setupWindow(const QDomNode& node, const SkinContext& context) {
 }
 
 void WWindow::showEvent(QShowEvent* pEvent) {
+    // The placeholder takes no space in the skin, whatever the <SizePolicy> of the
+    // node says (the parser applies it to this widget after parseWindow())
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    setFixedSize(0, 0);
     WWidgetGroup::showEvent(pEvent);
     installMainWindowFilter();
     scheduleUpdate();

@@ -474,6 +474,7 @@ MixxxMainWindow::~MixxxMainWindow() {
     // Disconnect first: switching the layout settings back must not reload the skin
     m_pLayoutSeparateControl.reset();
     m_pLayoutWindowControl.reset();
+    m_pLayoutTwoWindowsControl.reset();
     resetLayoutSettings();
 
     Timer t("~MixxxMainWindow");
@@ -1556,15 +1557,19 @@ void MixxxMainWindow::rebootMixxxView() {
     dumpShortcutState(this, &*m_pMenuBar, "after reboot");
 }
 
-bool MixxxMainWindow::windowLayoutActive() const {
-    return m_pLayoutSeparateControl && m_pLayoutWindowControl &&
-            m_pLayoutSeparateControl->get() > 0.0 && m_pLayoutWindowControl->get() > 0.0;
-}
+// bool MixxxMainWindow::windowLayoutActive() const {
+//     return m_pLayoutSeparateControl && m_pLayoutWindowControl &&
+//     m_pLayoutWindowControl2w &&
+//             m_pLayoutSeparateControl->get() > 0.0 &&
+//             m_pLayoutWindowControl->get() > 0.0 &&
+//             m_pLayoutWindowControl2w->get() > 0.0;
+// }
 
 void MixxxMainWindow::resetLayoutSettings() {
     const QStringList items = {QStringLiteral("normal_layout_waveforms_separate"),
             QStringLiteral("normal_layout_waveforms_right"),
-            QStringLiteral("normal_layout_waveforms_separate_window")};
+            QStringLiteral("normal_layout_waveforms_separate_window"),
+            QStringLiteral("normal_layout_waveforms_two_separate_windows")};
     UserSettingsPointer pConfig = m_pCoreServices->getSettings();
     for (const QString& item : items) {
         // The value that the skin reads when it is loaded
@@ -1578,39 +1583,57 @@ void MixxxMainWindow::resetLayoutSettings() {
     }
 }
 
+int MixxxMainWindow::windowLayoutMode() const {
+    if (!m_pLayoutSeparateControl || !m_pLayoutWindowControl ||
+            m_pLayoutSeparateControl->get() <= 0.0 || m_pLayoutWindowControl->get() <= 0.0) {
+        return 0;
+    }
+    return (m_pLayoutTwoWindowsControl && m_pLayoutTwoWindowsControl->valid() &&
+                   m_pLayoutTwoWindowsControl->get() > 0.0)
+            ? 2
+            : 1;
+}
+
 void MixxxMainWindow::connectLayoutReloadControls() {
     // The controls of the previous skin are gone: connect to those of the new skin
-    m_pLayoutSeparateControl = std::make_unique<ControlProxy>(
-            ConfigKey(QStringLiteral("[Skin]"),
-                    QStringLiteral("normal_layout_waveforms_separate")),
-            this,
-            ControlFlag::AllowMissingOrInvalid);
-    m_pLayoutWindowControl = std::make_unique<ControlProxy>(
-            ConfigKey(QStringLiteral("[Skin]"),
-                    QStringLiteral("normal_layout_waveforms_separate_window")),
-            this,
-            ControlFlag::AllowMissingOrInvalid);
+    const auto makeControl = [this](const QString& item) {
+        return std::make_unique<ControlProxy>(
+                ConfigKey(QStringLiteral("[Skin]"), item),
+                this,
+                ControlFlag::AllowMissingOrInvalid);
+    };
+    m_pLayoutSeparateControl = makeControl(QStringLiteral("normal_layout_waveforms_separate"));
+    m_pLayoutWindowControl =
+            makeControl(QStringLiteral("normal_layout_waveforms_separate_window"));
+    m_pLayoutTwoWindowsControl =
+            makeControl(QStringLiteral("normal_layout_waveforms_two_separate_windows"));
     if (!m_pLayoutSeparateControl->valid() || !m_pLayoutWindowControl->valid()) {
         // Another skin without these settings
         m_pLayoutSeparateControl.reset();
         m_pLayoutWindowControl.reset();
-        m_windowLayoutActive = false;
+        m_pLayoutTwoWindowsControl.reset();
+        m_windowLayoutMode = 0;
         return;
     }
-    m_windowLayoutActive = windowLayoutActive();
+    m_windowLayoutMode = windowLayoutMode();
     m_pLayoutSeparateControl->connectValueChanged(
             this, &MixxxMainWindow::slotLayoutSettingChanged);
     m_pLayoutWindowControl->connectValueChanged(
             this, &MixxxMainWindow::slotLayoutSettingChanged);
+    // Optional: older versions of the skin do not have the setting for two windows
+    if (m_pLayoutTwoWindowsControl->valid()) {
+        m_pLayoutTwoWindowsControl->connectValueChanged(
+                this, &MixxxMainWindow::slotLayoutSettingChanged);
+    }
 }
 
 void MixxxMainWindow::slotLayoutSettingChanged() {
     if (m_inRebootMixxxView || m_layoutReloadPending) {
         return;
     }
-    // Only entering or leaving the window layout needs a reload: the other
-    // layouts can be switched live
-    if (windowLayoutActive() == m_windowLayoutActive) {
+    // Only a change of the window layout needs a reload (entering or leaving it,
+    // or going from one to two windows): the other layouts can be switched live
+    if (windowLayoutMode() == m_windowLayoutMode) {
         return;
     }
     m_layoutReloadPending = true;

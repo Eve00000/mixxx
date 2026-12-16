@@ -192,13 +192,14 @@ class MixxxMainWindow : public QMainWindow {
     // leaves the spinnies and VU meters blank.
     void connectLayoutReloadControls();
     void slotLayoutSettingChanged();
-    bool windowLayoutActive() const;
+    int windowLayoutMode() const;
 
     // std::vector<std::unique_ptr<ControlProxy>> m_layoutReloadControls;
     std::unique_ptr<ControlProxy> m_pLayoutSeparateControl;
     std::unique_ptr<ControlProxy> m_pLayoutWindowControl;
-    // true: waveforms in a separate pane AND in a separate window
-    bool m_windowLayoutActive = false;
+    std::unique_ptr<ControlProxy> m_pLayoutTwoWindowsControl;
+    // 0: no separate window, 1: one waveform window, 2: two waveform windows
+    int m_windowLayoutMode = 0;
 
     bool m_layoutReloadPending = false;
 

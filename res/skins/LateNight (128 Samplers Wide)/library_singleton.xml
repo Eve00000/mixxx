@@ -1,5 +1,6 @@
 <Template>
   <SingletonContainer>
     <ObjectName>LibrarySingleton</ObjectName>
+    <SizePolicy>me,me</SizePolicy>
   </SingletonContainer>
 </Template>

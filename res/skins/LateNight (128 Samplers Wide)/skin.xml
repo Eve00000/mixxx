@@ -124,21 +124,16 @@
       <attribute config_key="[Skin],wide_layout_library_left">0</attribute>
 
       <!-- Normal layout: waveforms in a separate column -->
-      <!--<attribute config_key="[Skin],normal_layout_waveforms_separate">0</attribute>
-      <attribute config_key="[Skin],normal_layout_waveforms_right">0</attribute>
-      <attribute config_key="[Skin],normal_layout_waveforms_separate_window">0</attribute>-->
-
       <attribute persist="true" config_key="[Skin],normal_layout_waveforms_separate">0</attribute>
       <attribute persist="true" config_key="[Skin],normal_layout_waveforms_right">0</attribute>
       <attribute persist="true" config_key="[Skin],normal_layout_waveforms_separate_window">0</attribute>
+      <attribute persist="true" config_key="[Skin],normal_layout_waveforms_two_separate_windows">0</attribute>
 
       <attribute config_key="[Skin],waveform_controls_large">0</attribute>
-
       <attribute config_key="[Channel1],stem_controls_expanded">0</attribute>
       <attribute config_key="[Channel2],stem_controls_expanded">0</attribute>
       <attribute config_key="[Channel3],stem_controls_expanded">0</attribute>
       <attribute config_key="[Channel4],stem_controls_expanded">0</attribute>
-
 
       <!-- Disable hidden effect routing Buttons -->
       <attribute persist="false" config_key="[EffectRack1_EffectUnit1],group_[MasterOutput]_enable">0</attribute>
@@ -542,6 +537,20 @@
       <ObjectName>WaveformsSingleton</ObjectName>
       <Children>
         <Template src="skins:LateNight/waveforms_container.xml"/>
+      </Children>
+    </SingletonDefinition>
+
+    <SingletonDefinition>
+      <ObjectName>Waveforms13Singleton</ObjectName>
+      <Children>
+        <Template src="skins:LateNight (128 Samplers Wide)/waveforms_container_13.xml"/>
+      </Children>
+    </SingletonDefinition>
+
+    <SingletonDefinition>
+      <ObjectName>Waveforms24Singleton</ObjectName>
+      <Children>
+        <Template src="skins:LateNight (128 Samplers Wide)/waveforms_container_24.xml"/>
       </Children>
     </SingletonDefinition>
 
@@ -997,20 +1006,7 @@
                           </Children>
                         </WidgetGroup>
                         <!-- Window is a sibling of the column, not a Splitter pane -->
-                        <Window>
-                          <ObjectName>WaveformWindow</ObjectName>
-                          <Title>Mixxx Waveforms</Title>
-                          <Layout>vertical</Layout>
-                          <SizePolicy>me,me</SizePolicy>
-                          <Children>
-                            <Template src="skins:LateNight (128 Samplers Wide)/waveforms_singleton.xml"/>
-                          </Children>
-                          <Connection>
-                            <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
-                            <BindProperty>visible</BindProperty>
-                          </Connection>
-                        </Window>
-
+                        <Template src="skins:LateNight (128 Samplers Wide)/waveforms_window_singleton.xml"/>
                       </Children>
                     </WidgetGroup>
                   </Children>
@@ -1275,12 +1271,12 @@
                                     <!-- library pane -->
                                     <WidgetStack currentpage="[Skin],show_maximized_library">
                                       <Children>
-                                        <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                        <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                         <WidgetGroup>
                                           <Layout>vertical</Layout>
                                           <SizePolicy>me,me</SizePolicy>
                                           <Children>
-                                            <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                            <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                           </Children>
                                         </WidgetGroup>
                                       </Children>
@@ -1304,12 +1300,12 @@
                                     <!-- library pane -->
                                     <WidgetStack currentpage="[Skin],show_maximized_library">
                                       <Children>
-                                        <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                        <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                         <WidgetGroup>
                                           <Layout>vertical</Layout>
                                           <SizePolicy>me,me</SizePolicy>
                                           <Children>
-                                            <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                            <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                           </Children>
                                         </WidgetGroup>
                                       </Children>
@@ -1470,12 +1466,12 @@
                                         <!-- library -->
                                         <WidgetStack currentpage="[Skin],show_maximized_library">
                                           <Children>
-                                            <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                            <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                             <WidgetGroup>
                                               <Layout>vertical</Layout>
                                               <SizePolicy>me,me</SizePolicy>
                                               <Children>
-                                                <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                                <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                               </Children>
                                             </WidgetGroup>
                                           </Children>
@@ -1496,12 +1492,12 @@
                                         <!-- library -->
                                         <WidgetStack currentpage="[Skin],show_maximized_library">
                                           <Children>
-                                            <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                            <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                             <WidgetGroup>
                                               <Layout>vertical</Layout>
                                               <SizePolicy>me,me</SizePolicy>
                                               <Children>
-                                                <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                                <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                               </Children>
                                             </WidgetGroup>
                                           </Children>
@@ -1615,12 +1611,12 @@
                                         <!-- library -->
                                         <WidgetStack currentpage="[Skin],show_maximized_library">
                                           <Children>
-                                            <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                            <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                             <WidgetGroup>
                                               <Layout>vertical</Layout>
                                               <SizePolicy>me,me</SizePolicy>
                                               <Children>
-                                                <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                                <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                               </Children>
                                             </WidgetGroup>
                                           </Children>
@@ -1641,12 +1637,12 @@
                                         <!-- library -->
                                         <WidgetStack currentpage="[Skin],show_maximized_library">
                                           <Children>
-                                            <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                            <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                             <WidgetGroup>
                                               <Layout>vertical</Layout>
                                               <SizePolicy>me,me</SizePolicy>
                                               <Children>
-                                                <Template src="skins:LateNight (128 Samplers Wide)/library_maximized_singleton.xml"/>
+                                                <Template src="skins:LateNight (128 Samplers Wide)/library_singleton.xml"/>
                                               </Children>
                                             </WidgetGroup>
                                           </Children>
