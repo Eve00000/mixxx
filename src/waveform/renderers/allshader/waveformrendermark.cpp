@@ -374,7 +374,9 @@ void allshader::WaveformRenderMark::update() {
             : 0.f;
     const int labelBoxIdx = m_isSlipRenderer ? 0 : numBoxes - 1;
 
-    const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    // const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    const float devicePixelRatio = static_cast<float>(m_pWaveformRenderer->getDevicePixelRatio());
+
     QList<WaveformWidgetRenderer::WaveformMarkOnScreen> marksOnScreen;
 
     auto roundToPixel = createFunctionRoundToPixel(devicePixelRatio);
@@ -686,7 +688,8 @@ void allshader::WaveformRenderMark::updatePlayPosMarkTexture(rendergraph::Contex
     float imgHeight;
 
     const float height = m_pWaveformRenderer->getBreadth();
-    const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    // const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    const float devicePixelRatio = static_cast<float>(m_pWaveformRenderer->getDevicePixelRatio());
 
     if (!m_playPosColorsDirty && height == m_playPosHeight &&
             devicePixelRatio == m_playPosDevicePixelRatio) {

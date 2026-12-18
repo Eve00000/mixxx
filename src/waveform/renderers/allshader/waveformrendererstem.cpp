@@ -33,7 +33,7 @@ const float kPixelPerStrip = 1;
 // own opacity, how much darker than the stem color (QColor::darker factor,
 // 100 = same), and the smallest height in pixels that is worth drawing.
 constexpr float kShadowOpacity = 0.35f;
-constexpr int kShadowDarken = 200;
+constexpr int kShadowDarken = 150; // orig 200
 constexpr float kMinShadowHeight = 0.5f;
 } // namespace
 
@@ -149,6 +149,7 @@ bool WaveformRendererStem::init() {
 }
 
 void WaveformRendererStem::onStemControlsExpandedChanged(double value) {
+    Q_UNUSED(value);
     if (m_stemControlsLarge) {
         m_shouldSplit = m_useStemSplitTracks;
     } else {
@@ -161,6 +162,7 @@ void WaveformRendererStem::onStemControlsExpandedChanged(double value) {
 }
 
 void WaveformRendererStem::onUseStemSplitTracksChanged(double value) {
+    Q_UNUSED(value);
     if (m_stemControlsLarge) {
         m_shouldSplit = m_useStemSplitTracks;
     } else {

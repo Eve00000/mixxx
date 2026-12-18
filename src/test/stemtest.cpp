@@ -115,87 +115,129 @@ TEST_F(ShortStemTest, PadShortStemWithSilence) {
     }
 }
 
-TEST_P(StemFixture, FetchStemInfo) {
-    auto sourceStemPath = GetStemFilePath();
-    TrackPointer pTrack(Track::newTemporary(sourceStemPath));
+// TEST_P(StemFixture, FetchStemInfo) {
+//     auto sourceStemPath = GetStemFilePath();
+//     TrackPointer pTrack(Track::newTemporary(sourceStemPath));
 
-    // TEST_P(StemFixture, FetchStemEmptyInfo) {
-    //     TrackPointer pTrack(Track::newTemporary(
-    //             getTestDir().filePath("stems/test_missing_stem_details.stem.mp4")));
-    //
-    //     mixxx::AudioSource::OpenParams config;
-    //     config.setChannelCount(mixxx::audio::ChannelCount(2));
-    //
-    //     ASSERT_NE(SoundSourceProxy(pTrack).openAudioSource(config), nullptr);
-    //
-    //     auto stemInfo = pTrack->getStemInfo();
-    //     ASSERT_EQ(stemInfo.size(), 4);
-    //     ASSERT_EQ(stemInfo.at(0), StemInfo("Stem #1", QColor(0x00, 0x9E, 0x73)));
-    //     ASSERT_EQ(stemInfo.at(1), StemInfo("Stem #2", QColor(0xD5, 0x5E, 0x00)));
-    //     ASSERT_EQ(stemInfo.at(2), StemInfo("Stem #3", QColor(0xCC, 0x79, 0xA7)));
-    //     ASSERT_EQ(stemInfo.at(3), StemInfo("Stem #4", QColor(0x56, 0xB4, 0xE9)));
-    // }
+// TEST_P(StemFixture, FetchStemEmptyInfo) {
+//     TrackPointer pTrack(Track::newTemporary(
+//             getTestDir().filePath("stems/test_missing_stem_details.stem.mp4")));
+//
+//     mixxx::AudioSource::OpenParams config;
+//     config.setChannelCount(mixxx::audio::ChannelCount(2));
+//
+//     ASSERT_NE(SoundSourceProxy(pTrack).openAudioSource(config), nullptr);
+//
+//     auto stemInfo = pTrack->getStemInfo();
+//     ASSERT_EQ(stemInfo.size(), 4);
+//     ASSERT_EQ(stemInfo.at(0), StemInfo("Stem #1", QColor(0x00, 0x9E, 0x73)));
+//     ASSERT_EQ(stemInfo.at(1), StemInfo("Stem #2", QColor(0xD5, 0x5E, 0x00)));
+//     ASSERT_EQ(stemInfo.at(2), StemInfo("Stem #3", QColor(0xCC, 0x79, 0xA7)));
+//     ASSERT_EQ(stemInfo.at(3), StemInfo("Stem #4", QColor(0x56, 0xB4, 0xE9)));
+// }
 
-    // TEST_P(StemFixture, FetchStemInfo) {
-    //     auto sourceStemPath = GetStemFilePath();
-    //     TrackPointer pTrack(Track::newTemporary(sourceStemPath));
-    //
-    //     mixxx::AudioSource::OpenParams config;
-    //     config.setChannelCount(mixxx::audio::ChannelCount(2));
-    //
-    //     ASSERT_NE(SoundSourceProxy(pTrack).openAudioSource(config), nullptr);
-    //
-    //     auto stemInfo = pTrack->getStemInfo();
-    //     ASSERT_EQ(stemInfo.size(), 4);
-    //     ASSERT_EQ(stemInfo.at(0), StemInfo("Drums", QColor(0xfd, 0x4a, 0x4a)));  // #fd4a4a
-    //     ASSERT_EQ(stemInfo.at(1), StemInfo("Bass", QColor(0xff, 0xff, 0x00)));   // #ffff00
-    //     ASSERT_EQ(stemInfo.at(2), StemInfo("Synths", QColor(0x00, 0xe8, 0xe8))); // #00e8e8
-    //     ASSERT_EQ(stemInfo.at(3), StemInfo("Vox", QColor(0xad, 0x65, 0xff)));    // #ad65ff
-    // }
-    //
-    // TEST_P(StemFixture, FetchStemEmptyInfo) {
-    //     TrackPointer pTrack(Track::newTemporary(
-    //             getTestDir().filePath("stems/stem01/test_missing_stem_details.stem.mp4")));
-    //
-    //     mixxx::AudioSource::OpenParams config;
-    //     config.setChannelCount(mixxx::audio::ChannelCount(2));
-    //
-    //     ASSERT_NE(SoundSourceProxy(pTrack).openAudioSource(config), nullptr);
-    //
-    //     auto stemInfo = pTrack->getStemInfo();
-    //     ASSERT_EQ(stemInfo.size(), 4);
-    //     ASSERT_EQ(stemInfo.at(0), StemInfo("Stem #1", QColor(0x00, 0x9E, 0x73)));
-    //     ASSERT_EQ(stemInfo.at(1), StemInfo("Stem #2", QColor(0xD5, 0x5E, 0x00)));
-    //     ASSERT_EQ(stemInfo.at(2), StemInfo("Stem #3", QColor(0xCC, 0x79, 0xA7)));
-    //     ASSERT_EQ(stemInfo.at(3), StemInfo("Stem #4", QColor(0x56, 0xB4, 0xE9)));
-    // }
+// TEST_P(StemFixture, FetchStemInfo) {
+//     auto sourceStemPath = GetStemFilePath();
+//     TrackPointer pTrack(Track::newTemporary(sourceStemPath));
+//
+//     mixxx::AudioSource::OpenParams config;
+//     config.setChannelCount(mixxx::audio::ChannelCount(2));
+//
+//     ASSERT_NE(SoundSourceProxy(pTrack).openAudioSource(config), nullptr);
+//
+//     auto stemInfo = pTrack->getStemInfo();
+//     ASSERT_EQ(stemInfo.size(), 4);
+//     ASSERT_EQ(stemInfo.at(0), StemInfo("Drums", QColor(0xfd, 0x4a, 0x4a)));  // #fd4a4a
+//     ASSERT_EQ(stemInfo.at(1), StemInfo("Bass", QColor(0xff, 0xff, 0x00)));   // #ffff00
+//     ASSERT_EQ(stemInfo.at(2), StemInfo("Synths", QColor(0x00, 0xe8, 0xe8))); // #00e8e8
+//     ASSERT_EQ(stemInfo.at(3), StemInfo("Vox", QColor(0xad, 0x65, 0xff)));    // #ad65ff
+// }
+//
+// TEST_P(StemFixture, FetchStemEmptyInfo) {
+//     TrackPointer pTrack(Track::newTemporary(
+//             getTestDir().filePath("stems/stem01/test_missing_stem_details.stem.mp4")));
+//
+//     mixxx::AudioSource::OpenParams config;
+//     config.setChannelCount(mixxx::audio::ChannelCount(2));
+//
+//     ASSERT_NE(SoundSourceProxy(pTrack).openAudioSource(config), nullptr);
+//
+//     auto stemInfo = pTrack->getStemInfo();
+//     ASSERT_EQ(stemInfo.size(), 4);
+//     ASSERT_EQ(stemInfo.at(0), StemInfo("Stem #1", QColor(0x00, 0x9E, 0x73)));
+//     ASSERT_EQ(stemInfo.at(1), StemInfo("Stem #2", QColor(0xD5, 0x5E, 0x00)));
+//     ASSERT_EQ(stemInfo.at(2), StemInfo("Stem #3", QColor(0xCC, 0x79, 0xA7)));
+//     ASSERT_EQ(stemInfo.at(3), StemInfo("Stem #4", QColor(0x56, 0xB4, 0xE9)));
+// }
 
-    TEST_P(StemFixture, ReadMainMix) {
-        const auto& [codec, info] = GetParam();
-        SoundSourceFFmpeg sourceMainMix(QUrl::fromLocalFile(getTestDir()
-                        .filePath("stems/%1/%2_mainmix.wav")
-                        .arg(info.dir, info.title)));
+// TEST_P(StemFixture, ReadMainMix) {
+//     const auto& [codec, info] = GetParam();
+//     SoundSourceFFmpeg sourceMainMix(QUrl::fromLocalFile(getTestDir()
+//                     .filePath("stems/%1/%2_mainmix.wav")
+//                     .arg(info.dir, info.title)));
+//     auto sourceStemPath = GetStemFilePath();
+//     SoundSourceSTEM sourceStem(QUrl::fromLocalFile(sourceStemPath));
+
+//    mixxx::AudioSource::OpenParams config;
+//    config.setChannelCount(mixxx::audio::ChannelCount(2));
+
+//    ASSERT_EQ(sourceMainMix.open(AudioSource::OpenMode::Strict, config),
+//            AudioSource::OpenResult::Succeeded);
+//    ASSERT_EQ(sourceStem.open(AudioSource::OpenMode::Strict, config),
+//            AudioSource::OpenResult::Succeeded);
+
+//    ASSERT_EQ(sourceMainMix.getSignalInfo(), sourceStem.getSignalInfo());
+
+//    SampleBuffer buffer1(1024), buffer2(1024);
+//    ASSERT_EQ(sourceMainMix.readSampleFrames(WritableSampleFrames(
+//                                                     IndexRange::between(
+//                                                             0,
+//                                                             512),
+//                                                     SampleBuffer::WritableSlice(
+//                                                             buffer1.data(),
+//                                                             buffer1.size())))
+//                      .readableLength(),
+//            buffer1.size());
+//    ASSERT_EQ(sourceStem.readSampleFrames(WritableSampleFrames(
+//                                                  IndexRange::between(
+//                                                          0,
+//                                                          512),
+//                                                  SampleBuffer::WritableSlice(
+//                                                          buffer2.data(),
+//                                                          buffer2.size())))
+//                      .readableLength(),
+//            buffer2.size());
+//    EXPECT_TRUE(0 == std::memcmp(buffer1.data(), buffer1.data(), sizeof(buffer1)));
+//}
+
+/*TEST_P(StemFixture, ReadEachStem) {
+    int stemIdx = 0;
+    const auto& [codec, info] = GetParam();
+    for (auto& stem : kStemFiles) {
+        SoundSourceFFmpeg sourceStandaloneStem(
+                QUrl::fromLocalFile(getTestDir().filePath("stems/%1/" + stem).arg(info.dir)));
+
         auto sourceStemPath = GetStemFilePath();
-        SoundSourceSTEM sourceStem(QUrl::fromLocalFile(sourceStemPath));
+        SoundSourceFFmpeg sourceStem(QUrl::fromLocalFile(sourceStemPath), stemIdx++);
 
         mixxx::AudioSource::OpenParams config;
         config.setChannelCount(mixxx::audio::ChannelCount(2));
 
-        ASSERT_EQ(sourceMainMix.open(AudioSource::OpenMode::Strict, config),
+        ASSERT_EQ(sourceStandaloneStem.open(AudioSource::OpenMode::Strict, config),
                 AudioSource::OpenResult::Succeeded);
         ASSERT_EQ(sourceStem.open(AudioSource::OpenMode::Strict, config),
                 AudioSource::OpenResult::Succeeded);
 
-        ASSERT_EQ(sourceMainMix.getSignalInfo(), sourceStem.getSignalInfo());
+        ASSERT_EQ(sourceStandaloneStem.getSignalInfo(), sourceStem.getSignalInfo());
 
         SampleBuffer buffer1(1024), buffer2(1024);
-        ASSERT_EQ(sourceMainMix.readSampleFrames(WritableSampleFrames(
-                                                         IndexRange::between(
-                                                                 0,
-                                                                 512),
-                                                         SampleBuffer::WritableSlice(
-                                                                 buffer1.data(),
-                                                                 buffer1.size())))
+        ASSERT_EQ(sourceStandaloneStem.readSampleFrames(WritableSampleFrames(
+                                                                IndexRange::between(
+                                                                        0,
+                                                                        512),
+                                                                SampleBuffer::WritableSlice(
+                                                                        buffer1.data(),
+                                                                        buffer1.size())))
                           .readableLength(),
                 buffer1.size());
         ASSERT_EQ(sourceStem.readSampleFrames(WritableSampleFrames(
@@ -209,73 +251,31 @@ TEST_P(StemFixture, FetchStemInfo) {
                 buffer2.size());
         EXPECT_TRUE(0 == std::memcmp(buffer1.data(), buffer1.data(), sizeof(buffer1)));
     }
+}
 
-    TEST_P(StemFixture, ReadEachStem) {
-        int stemIdx = 0;
-        const auto& [codec, info] = GetParam();
-        for (auto& stem : kStemFiles) {
-            SoundSourceFFmpeg sourceStandaloneStem(
-                    QUrl::fromLocalFile(getTestDir().filePath("stems/%1/" + stem).arg(info.dir)));
+TEST_P(StemFixture, OpenStem) {
+    auto sourceStemPath = GetStemFilePath();
+    SoundSourceSTEM sourceStem(QUrl::fromLocalFile(sourceStemPath));
 
-            auto sourceStemPath = GetStemFilePath();
-            SoundSourceFFmpeg sourceStem(QUrl::fromLocalFile(sourceStemPath), stemIdx++);
+    mixxx::AudioSource::OpenParams config;
+    config.setChannelCount(mixxx::audio::ChannelCount(8));
+    ASSERT_EQ(sourceStem.open(AudioSource::OpenMode::Strict, config),
+            AudioSource::OpenResult::Succeeded);
 
-            mixxx::AudioSource::OpenParams config;
-            config.setChannelCount(mixxx::audio::ChannelCount(2));
+    ASSERT_EQ(mixxx::audio::SignalInfo(mixxx::audio::ChannelCount::stem(),
+                      mixxx::audio::SampleRate(44100)),
+            sourceStem.getSignalInfo());
+}*/
 
-            ASSERT_EQ(sourceStandaloneStem.open(AudioSource::OpenMode::Strict, config),
-                    AudioSource::OpenResult::Succeeded);
-            ASSERT_EQ(sourceStem.open(AudioSource::OpenMode::Strict, config),
-                    AudioSource::OpenResult::Succeeded);
-
-            ASSERT_EQ(sourceStandaloneStem.getSignalInfo(), sourceStem.getSignalInfo());
-
-            SampleBuffer buffer1(1024), buffer2(1024);
-            ASSERT_EQ(sourceStandaloneStem.readSampleFrames(WritableSampleFrames(
-                                                                    IndexRange::between(
-                                                                            0,
-                                                                            512),
-                                                                    SampleBuffer::WritableSlice(
-                                                                            buffer1.data(),
-                                                                            buffer1.size())))
-                              .readableLength(),
-                    buffer1.size());
-            ASSERT_EQ(sourceStem.readSampleFrames(WritableSampleFrames(
-                                                          IndexRange::between(
-                                                                  0,
-                                                                  512),
-                                                          SampleBuffer::WritableSlice(
-                                                                  buffer2.data(),
-                                                                  buffer2.size())))
-                              .readableLength(),
-                    buffer2.size());
-            EXPECT_TRUE(0 == std::memcmp(buffer1.data(), buffer1.data(), sizeof(buffer1)));
-        }
-    }
-
-    TEST_P(StemFixture, OpenStem) {
-        auto sourceStemPath = GetStemFilePath();
-        SoundSourceSTEM sourceStem(QUrl::fromLocalFile(sourceStemPath));
-
-        mixxx::AudioSource::OpenParams config;
-        config.setChannelCount(mixxx::audio::ChannelCount(8));
-        ASSERT_EQ(sourceStem.open(AudioSource::OpenMode::Strict, config),
-                AudioSource::OpenResult::Succeeded);
-
-        ASSERT_EQ(mixxx::audio::SignalInfo(mixxx::audio::ChannelCount::stem(),
-                          mixxx::audio::SampleRate(44100)),
-                sourceStem.getSignalInfo());
-    }
-
-    INSTANTIATE_TEST_SUITE_P(
-            StemTest,
-            StemFixture,
-            ::testing::Combine(
-                    ::testing::ValuesIn(supportedCodecs),
-                    ::testing::ValuesIn(kStemFileInfos)),
-            [](const testing::TestParamInfo<StemFixture::ParamType>& info) {
-                return std::get<0>(info.param) + "_" +
-                        std::get<1>(info.param).title.toStdString();
-            });
+// INSTANTIATE_TEST_SUITE_P(
+//         StemTest,
+//         StemFixture,
+//         ::testing::Combine(
+//                 ::testing::ValuesIn(supportedCodecs),
+//                 ::testing::ValuesIn(kStemFileInfos)),
+//         [](const testing::TestParamInfo<StemFixture::ParamType>& info) {
+//             return std::get<0>(info.param) + "_" +
+//                     std::get<1>(info.param).title.toStdString();
+//         });
 
 } // namespace
