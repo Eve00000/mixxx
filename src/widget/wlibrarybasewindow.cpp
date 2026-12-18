@@ -9,6 +9,7 @@
 #include "util/math.h"
 #include "widget/wlibrary.h"
 #include "widget/wlibrarypreparationwindow.h"
+#include "widget/wlibrarytextbrowser.h"
 #include "widget/wtracktableview.h"
 
 namespace {
@@ -51,6 +52,15 @@ void WLibraryBaseWindow ::setup(const QDomNode& node, const SkinContext& context
             kMaxTrackTableBackgroundColorOpacity);
 
     m_overviewSignalColors.setup(node, context);
+}
+
+void WLibraryBaseWindow::setFeaturePageFont(const QFont& font) {
+    for (int i = 0; i < count(); ++i) {
+        auto* pBrowser = qobject_cast<WLibraryTextBrowser*>(widget(i));
+        if (pBrowser) {
+            pBrowser->document()->setDefaultFont(font);
+        }
+    }
 }
 
 bool WLibraryBaseWindow::registerView(const QString& name, QWidget* pView) {

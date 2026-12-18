@@ -83,9 +83,9 @@ WaveformRenderBpmCurve::WaveformRenderBpmCurve(
     m_pBpmCurveNodesParent = pNode.get();
     appendChildNode(std::move(pNode));
 
-    if (!m_waveformRenderer->getGroup().isEmpty()) {
+    if (!m_pWaveformRenderer->getGroup().isEmpty()) {
         m_pRateRatioCO = std::make_unique<ControlProxy>(
-                m_waveformRenderer->getGroup(), "rate_ratio");
+                m_pWaveformRenderer->getGroup(), "rate_ratio");
         m_currentRateRatio = m_pRateRatioCO->get();
     }
 
@@ -125,7 +125,7 @@ bool WaveformRenderBpmCurve::init() {
 }
 
 bool WaveformRenderBpmCurve::isSubtreeBlocked() const {
-    return m_isSlipRenderer && !m_waveformRenderer->isSlipActive();
+    return m_isSlipRenderer && !m_pWaveformRenderer->isSlipActive();
 }
 
 void WaveformRenderBpmCurve::setOffset(double offsetSeconds) {
@@ -140,7 +140,7 @@ double WaveformRenderBpmCurve::getOffset() const {
 void WaveformRenderBpmCurve::loadBpmCurve() {
     m_segments.clear();
 
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (!pTrack || !pTrack->getId().isValid()) {
         if (showDebugAllshaderWaveformRenderBPMCurve) {
             qDebug() << "[WaveformRenderBpmCurve - Allshader] No valid track";
@@ -155,7 +155,7 @@ void WaveformRenderBpmCurve::loadBpmCurve() {
     }
 
     m_trackLengthSeconds = pTrack->getDuration();
-    m_trackSamples = m_waveformRenderer->getTrackSamples();
+    m_trackSamples = m_pWaveformRenderer->getTrackSamples();
 
     // Load from database via Track object
     QList<BpmSegmentsPointer> segments = pTrack->getBpmSegments();
@@ -266,8 +266,8 @@ double WaveformRenderBpmCurve::mapBpmToY(double bpm, double height) const {
 }
 
 double WaveformRenderBpmCurve::getFullImageWidth() const {
-    double trackSamples = m_waveformRenderer->getTrackSamples();
-    double visibleWidth = m_waveformRenderer->getWidth();
+    double trackSamples = m_pWaveformRenderer->getTrackSamples();
+    double visibleWidth = m_pWaveformRenderer->getWidth();
 
     if (trackSamples <= 0 || visibleWidth <= 0) {
         return 0;
@@ -282,8 +282,8 @@ double WaveformRenderBpmCurve::getFullImageWidth() const {
 }
 
 QImage WaveformRenderBpmCurve::drawBpmTexture() {
-    float width = static_cast<float>(m_waveformRenderer->getWidth());
-    float height = static_cast<float>(m_waveformRenderer->getBreadth());
+    float width = static_cast<float>(m_pWaveformRenderer->getWidth());
+    float height = static_cast<float>(m_pWaveformRenderer->getBreadth());
 
     if (width <= 0 || height <= 0) {
         return QImage();
@@ -302,12 +302,12 @@ QImage WaveformRenderBpmCurve::drawBpmTexture() {
         calculateBpmRange();
     }
 
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (pTrack && !m_segments.isEmpty()) {
         double trackLengthSeconds = pTrack->getDuration();
-        double trackSamples = m_waveformRenderer->getTrackSamples();
-        double firstDisplayedPosition = m_waveformRenderer->getFirstDisplayedPosition();
-        double lastDisplayedPosition = m_waveformRenderer->getLastDisplayedPosition();
+        double trackSamples = m_pWaveformRenderer->getTrackSamples();
+        double firstDisplayedPosition = m_pWaveformRenderer->getFirstDisplayedPosition();
+        double lastDisplayedPosition = m_pWaveformRenderer->getLastDisplayedPosition();
 
         double startSample = firstDisplayedPosition * trackSamples;
         double endSample = lastDisplayedPosition * trackSamples;
@@ -342,9 +342,9 @@ QImage WaveformRenderBpmCurve::drawBpmTexture() {
                 double bpmStart = seg.bpm_start + (seg.bpm_end - seg.bpm_start) * tStart;
                 double bpmEnd = seg.bpm_start + (seg.bpm_end - seg.bpm_start) * tEnd;
 
-                double xStart = m_waveformRenderer->transformSamplePositionInRendererWorld(
+                double xStart = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                         visibleStart, ::WaveformRendererAbstract::Play);
-                double xEnd = m_waveformRenderer->transformSamplePositionInRendererWorld(
+                double xEnd = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                         visibleEnd, ::WaveformRendererAbstract::Play);
 
                 double yStart = mapBpmToY(bpmStart, height);
@@ -369,7 +369,7 @@ QImage WaveformRenderBpmCurve::drawBpmTexture() {
                 double boundaryPos = boundaryTime * (trackSamples / trackLengthSeconds);
 
                 if (boundaryPos >= startSample && boundaryPos <= endSample) {
-                    double x = m_waveformRenderer->transformSamplePositionInRendererWorld(
+                    double x = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                             boundaryPos, ::WaveformRendererAbstract::Play);
 
                     if (x >= 0 && x <= width) {
@@ -404,7 +404,7 @@ QImage WaveformRenderBpmCurve::drawBpmTexture() {
                 double boundaryPos = boundaryTime * (trackSamples / trackLengthSeconds);
 
                 if (boundaryPos >= startSample && boundaryPos <= endSample) {
-                    double x = m_waveformRenderer->transformSamplePositionInRendererWorld(
+                    double x = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                             boundaryPos, ::WaveformRendererAbstract::Play);
 
                     if (x >= 0 && x <= width && (x - lastLabelX) >= minLabelSpacing) {
@@ -434,7 +434,7 @@ QImage WaveformRenderBpmCurve::drawBpmTexture() {
     // Draw track start
     if (m_style.showTrackStart) {
         painter.setPen(QPen(m_style.trackStartColor, m_style.trackStartWidth, Qt::SolidLine));
-        double startX = m_waveformRenderer->transformSamplePositionInRendererWorld(
+        double startX = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                 0.0, ::WaveformRendererAbstract::Play);
         if (startX >= 0 && startX <= width) {
             painter.drawLine(QLineF(startX, 0, startX, height));
@@ -446,7 +446,7 @@ QImage WaveformRenderBpmCurve::drawBpmTexture() {
         painter.setPen(QPen(m_style.offsetColor, m_style.offsetWidth, m_style.offsetLineStyle));
         double firstOffsetTime = m_segments[0].position + m_offsetSeconds;
         double firstOffsetPos = firstOffsetTime * (m_trackSamples / m_trackLengthSeconds);
-        double offsetX = m_waveformRenderer->transformSamplePositionInRendererWorld(
+        double offsetX = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                 firstOffsetPos, ::WaveformRendererAbstract::Play);
         if (offsetX >= 0 && offsetX <= width) {
             painter.drawLine(QLineF(offsetX, 0, offsetX, height));
@@ -474,7 +474,7 @@ void WaveformRenderBpmCurve::updateBpmTextures() {
     QImage bpmImage = drawBpmTexture();
 
     if (m_pBpmCurveNode) {
-        rendergraph::Context* pContext = m_waveformRenderer->getContext();
+        rendergraph::Context* pContext = m_pWaveformRenderer->getContext();
         if (pContext) {
             m_pBpmCurveNode->updateTexture(pContext, bpmImage);
             m_textureReady = true;
@@ -502,7 +502,7 @@ void WaveformRenderBpmCurve::updateNode() {
             qDebug() << "[WaveformRenderBpmCurve - Allshader] Context available, creating node";
         }
         auto pNode = std::make_unique<WaveformBpmCurveNode>(
-                m_waveformRenderer->getContext(), m_pendingBpmImage);
+                m_pWaveformRenderer->getContext(), m_pendingBpmImage);
         m_pBpmCurveNode = pNode.get();
         m_pBpmCurveNodesParent->appendChildNode(std::move(pNode));
         m_pendingBpmImage = QImage();
@@ -523,9 +523,9 @@ void WaveformRenderBpmCurve::updateNode() {
     }
 
     // Update track samples in case of resize
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (pTrack) {
-        m_trackSamples = m_waveformRenderer->getTrackSamples();
+        m_trackSamples = m_pWaveformRenderer->getTrackSamples();
     }
 
     QImage fullImage = drawBpmTexture();
@@ -535,13 +535,13 @@ void WaveformRenderBpmCurve::updateNode() {
     }
 
     auto texture = std::make_unique<rendergraph::Texture>(
-            m_waveformRenderer->getContext(), fullImage);
+            m_pWaveformRenderer->getContext(), fullImage);
     dynamic_cast<rendergraph::TextureMaterial&>(m_pBpmCurveNode->material())
             .setTexture(std::move(texture));
     m_pBpmCurveNode->markDirtyMaterial();
 
     // Position to cover the entire waveform area
-    float devicePixelRatio = m_waveformRenderer->getDevicePixelRatio();
+    float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
     m_pBpmCurveNode->updatePosition(0, 0, devicePixelRatio);
     m_pBpmCurveNode->markDirtyGeometry();
 }
@@ -552,8 +552,8 @@ void WaveformRenderBpmCurve::update() {
     }
 
     // Check if renderer size has changed
-    float width = static_cast<float>(m_waveformRenderer->getWidth());
-    float height = static_cast<float>(m_waveformRenderer->getBreadth());
+    float width = static_cast<float>(m_pWaveformRenderer->getWidth());
+    float height = static_cast<float>(m_pWaveformRenderer->getBreadth());
     QSizeF currentRendererSize(width, height);
 
     bool sizeChanged = (currentRendererSize != m_previousRendererSize);
@@ -573,7 +573,7 @@ void WaveformRenderBpmCurve::update() {
     }
 
     // Check if track changed
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     TrackId currentTrackId = pTrack ? pTrack->getId() : TrackId();
 
     if (currentTrackId != m_lastTrackId) {
@@ -592,7 +592,7 @@ void WaveformRenderBpmCurve::update() {
 
     // Update track samples
     if (pTrack) {
-        m_trackSamples = m_waveformRenderer->getTrackSamples();
+        m_trackSamples = m_pWaveformRenderer->getTrackSamples();
     }
 
     // Create initial pending image if needed

@@ -82,7 +82,7 @@ WaveformRenderKeyCurve::WaveformRenderKeyCurve(WaveformWidgetRenderer* renderer)
 }
 
 void WaveformRenderKeyCurve::initPlayPositionControl() {
-    if (!m_waveformRenderer || m_waveformRenderer->getGroup().isEmpty()) {
+    if (!m_pWaveformRenderer || m_pWaveformRenderer->getGroup().isEmpty()) {
         if (showDebugWaveformRenderKeyCurve) {
             qDebug() << "[WaveformRenderKeyCurve] Cannot init playposition control - no group";
         }
@@ -91,11 +91,11 @@ void WaveformRenderKeyCurve::initPlayPositionControl() {
 
     if (showDebugWaveformRenderKeyCurve) {
         qDebug() << "[WaveformRenderKeyCurve] Creating playposition control for group:"
-                 << m_waveformRenderer->getGroup();
+                 << m_pWaveformRenderer->getGroup();
     }
 
     m_pPlayPositionCO = std::make_unique<ControlProxy>(
-            m_waveformRenderer->getGroup(), "playposition");
+            m_pWaveformRenderer->getGroup(), "playposition");
 
     m_currentPlayPosition = m_pPlayPositionCO->get();
     if (showDebugWaveformRenderKeyCurve) {
@@ -104,7 +104,7 @@ void WaveformRenderKeyCurve::initPlayPositionControl() {
 }
 
 void WaveformRenderKeyCurve::initKeylockControl() {
-    if (!m_waveformRenderer || m_waveformRenderer->getGroup().isEmpty()) {
+    if (!m_pWaveformRenderer || m_pWaveformRenderer->getGroup().isEmpty()) {
         if (showDebugWaveformRenderKeyCurve) {
             qDebug() << "[WaveformRenderKeyCurve] Cannot init keylock control - no group";
         }
@@ -113,11 +113,11 @@ void WaveformRenderKeyCurve::initKeylockControl() {
 
     if (showDebugWaveformRenderKeyCurve) {
         qDebug() << "[WaveformRenderKeyCurve] Creating keylock control for group:"
-                 << m_waveformRenderer->getGroup();
+                 << m_pWaveformRenderer->getGroup();
     }
 
     m_pKeylockCO = std::make_unique<ControlProxy>(
-            m_waveformRenderer->getGroup(), "keylock");
+            m_pWaveformRenderer->getGroup(), "keylock");
 
     m_keylockEnabled = (m_pKeylockCO->get() > 0.5);
     if (showDebugWaveformRenderKeyCurve) {
@@ -126,7 +126,7 @@ void WaveformRenderKeyCurve::initKeylockControl() {
 }
 
 void WaveformRenderKeyCurve::initRateRatioControl() {
-    if (!m_waveformRenderer || m_waveformRenderer->getGroup().isEmpty()) {
+    if (!m_pWaveformRenderer || m_pWaveformRenderer->getGroup().isEmpty()) {
         if (showDebugWaveformRenderKeyCurve) {
             qDebug() << "[WaveformRenderKeyCurve] Cannot init rate control - no group";
         }
@@ -135,11 +135,11 @@ void WaveformRenderKeyCurve::initRateRatioControl() {
 
     if (showDebugWaveformRenderKeyCurve) {
         qDebug() << "[WaveformRenderKeyCurve] Creating rate ratio control for group:"
-                 << m_waveformRenderer->getGroup();
+                 << m_pWaveformRenderer->getGroup();
     }
 
     m_pRateRatioCO = std::make_unique<ControlProxy>(
-            m_waveformRenderer->getGroup(), "rate_ratio");
+            m_pWaveformRenderer->getGroup(), "rate_ratio");
 
     m_currentRateRatio = m_pRateRatioCO->get();
     if (showDebugWaveformRenderKeyCurve) {
@@ -148,7 +148,7 @@ void WaveformRenderKeyCurve::initRateRatioControl() {
 }
 
 void WaveformRenderKeyCurve::initKeyControl() {
-    if (!m_waveformRenderer || m_waveformRenderer->getGroup().isEmpty()) {
+    if (!m_pWaveformRenderer || m_pWaveformRenderer->getGroup().isEmpty()) {
         if (showDebugWaveformRenderKeyCurve) {
             qDebug() << "[WaveformRenderKeyCurve] Cannot init key control - no group";
         }
@@ -157,11 +157,11 @@ void WaveformRenderKeyCurve::initKeyControl() {
 
     if (showDebugWaveformRenderKeyCurve) {
         qDebug() << "[WaveformRenderKeyCurve] Creating key control for group:"
-                 << m_waveformRenderer->getGroup();
+                 << m_pWaveformRenderer->getGroup();
     }
 
     m_pKeyControlCO = std::make_unique<ControlProxy>(
-            m_waveformRenderer->getGroup(), "pitch");
+            m_pWaveformRenderer->getGroup(), "pitch");
 
     m_currentKeyShift = m_pKeyControlCO->get();
     if (showDebugWaveformRenderKeyCurve) {
@@ -397,7 +397,7 @@ void WaveformRenderKeyCurve::onSetTrack() {
 
 // Load key curve data from DB for the current track
 void WaveformRenderKeyCurve::loadKeyCurve() {
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (!pTrack || !pTrack->getId().isValid()) {
         if (showDebugWaveformRenderKeyCurve) {
             qDebug() << "[WaveformRenderKeyCurve] No valid track";
@@ -537,12 +537,12 @@ void WaveformRenderKeyCurve::drawLancelotWheel(QPainter* painter) {
         return;
     }
 
-    m_wheelSize = static_cast<int>(m_waveformRenderer->getHeight() * 0.7);
+    m_wheelSize = static_cast<int>(m_pWaveformRenderer->getHeight() * 0.7);
     if (m_wheelSize < 60) {
         m_wheelSize = 60;
     }
 
-    int x = m_waveformRenderer->getWidth() - m_wheelSize - m_wheelMargin;
+    int x = m_pWaveformRenderer->getWidth() - m_wheelSize - m_wheelMargin;
     int y = m_wheelMargin;
     QRectF rect(x, y, m_wheelSize, m_wheelSize);
     QPointF center = rect.center();
@@ -606,7 +606,7 @@ void WaveformRenderKeyCurve::drawLancelotWheel(QPainter* painter) {
 
     if (!displayKey.isEmpty()) {
         QFont font = painter->font();
-        int baseFontSize = static_cast<int>(m_waveformRenderer->getHeight() * 0.1);
+        int baseFontSize = static_cast<int>(m_pWaveformRenderer->getHeight() * 0.1);
         if (baseFontSize < 8) {
             baseFontSize = 8;
         }
@@ -696,9 +696,9 @@ void WaveformRenderKeyCurve::drawKeyChangeLabel(QPainter* painter,
 
 void WaveformRenderKeyCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
     // Check if renderer size has changed
-    const float rendererWidth = m_waveformRenderer->getWidth();
-    const float rendererHeight = m_waveformRenderer->getHeight();
-    const Qt::Orientation orientation = m_waveformRenderer->getOrientation();
+    const float rendererWidth = m_pWaveformRenderer->getWidth();
+    const float rendererHeight = m_pWaveformRenderer->getHeight();
+    const Qt::Orientation orientation = m_pWaveformRenderer->getOrientation();
 
     QSizeF currentRendererSize(rendererWidth, rendererHeight);
 
@@ -709,8 +709,8 @@ void WaveformRenderKeyCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
             qDebug() << "[WaveformRenderKeyCurve] Renderer size changed to:"
                      << rendererWidth << "x" << rendererHeight;
         }
-        if (m_waveformRenderer) {
-            QWidget* widget = dynamic_cast<QWidget*>(m_waveformRenderer);
+        if (m_pWaveformRenderer) {
+            QWidget* widget = dynamic_cast<QWidget*>(m_pWaveformRenderer);
             if (widget) {
                 widget->update();
             }
@@ -737,7 +737,7 @@ void WaveformRenderKeyCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
         return;
     }
 
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (!pTrack) {
         drawLancelotWheel(painter);
         return;
@@ -780,15 +780,15 @@ void WaveformRenderKeyCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
     }
 
     double trackLengthSeconds = pTrack->getDuration();
-    double trackSamples = m_waveformRenderer->getTrackSamples();
+    double trackSamples = m_pWaveformRenderer->getTrackSamples();
 
     if (trackLengthSeconds <= 0 || trackSamples <= 0) {
         drawLancelotWheel(painter);
         return;
     }
 
-    double firstDisplayedPosition = m_waveformRenderer->getFirstDisplayedPosition();
-    double lastDisplayedPosition = m_waveformRenderer->getLastDisplayedPosition();
+    double firstDisplayedPosition = m_pWaveformRenderer->getFirstDisplayedPosition();
+    double lastDisplayedPosition = m_pWaveformRenderer->getLastDisplayedPosition();
 
     firstDisplayedPosition = qMax(0.0, firstDisplayedPosition);
     lastDisplayedPosition = qMin(1.0, lastDisplayedPosition);
@@ -815,7 +815,7 @@ void WaveformRenderKeyCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
             double startPos = seg.startTime * (trackSamples / trackLengthSeconds);
 
             if (startPos >= startSample && startPos <= endSample) {
-                double x = m_waveformRenderer->transformSamplePositionInRendererWorld(
+                double x = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                         startPos, ::WaveformRendererAbstract::Play);
 
                 if (x >= 0 && x <= rendererWidth) {
@@ -849,7 +849,7 @@ void WaveformRenderKeyCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
                 continue;
             }
 
-            double x = m_waveformRenderer->transformSamplePositionInRendererWorld(
+            double x = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                     startPos, ::WaveformRendererAbstract::Play);
 
             if (x >= 0 && x <= rendererWidth && (x - lastLabelX) >= minLabelSpacing) {

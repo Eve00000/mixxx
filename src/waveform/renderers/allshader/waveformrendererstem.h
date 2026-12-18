@@ -8,6 +8,7 @@
 
 class QOpenGLTexture;
 class ControlProxy;
+class PollingControlProxy;
 
 namespace allshader {
 class WaveformRendererStem;
@@ -70,8 +71,14 @@ class allshader::WaveformRendererStem final
 
     std::vector<std::unique_ptr<ControlProxy>> m_pStemGain;
     std::vector<std::unique_ptr<ControlProxy>> m_pStemMute;
-    std::unique_ptr<ControlProxy> m_pStemControlsExpanded;
-    std::unique_ptr<ControlProxy> m_pUseStemSplitTracks;
+    /*std::unique_ptr<PollingControlProxy> m_pStemControlsExpanded;
+    std::unique_ptr<PollingControlProxy> m_pUseStemSplitTracks;    */
+    bool m_stemControlsExpanded;
+    bool m_useStemSplitTracks;
+    bool m_stemControlsLarge;
+    bool m_shouldSplit;
+    bool m_currentlySplit;
+    bool m_useSplitMode;
 
     QVarLengthArray<int, mixxx::kMaxSupportedStems> m_stackOrder;
 

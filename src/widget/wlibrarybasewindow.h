@@ -31,6 +31,7 @@ class WLibraryBaseWindow : public QStackedWidget, public WBaseWidget {
     // LibraryView interface.
     bool registerView(const QString& name, QWidget* view);
     bool registerViewInPreparationWindow(const QString& name, QWidget* view);
+    void setFeaturePageFont(const QFont& font);
 
     LibraryView* getActiveView() const;
     WTrackTableView* getCurrentTrackTableView() const;

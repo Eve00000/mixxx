@@ -45,7 +45,7 @@ class PreparationFeature : public BasePlaylistFeature {
 
   protected:
     QModelIndex constructChildModel(int selectedId);
-    void decorateChild(TreeItem* pChild, int playlistId) override;
+    void decorateChild(gsl::strict_not_null<TreeItem*> pChild, int playlistId) override;
 
   private slots:
     void slotPlaylistTableChanged(int playlistId) override;

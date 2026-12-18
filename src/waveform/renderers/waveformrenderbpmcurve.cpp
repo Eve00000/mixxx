@@ -48,7 +48,7 @@ WaveformRenderBpmCurve::WaveformRenderBpmCurve(WaveformWidgetRenderer* renderer)
 }
 
 void WaveformRenderBpmCurve::initRateRatioControl() {
-    if (!m_waveformRenderer || m_waveformRenderer->getGroup().isEmpty()) {
+    if (!m_pWaveformRenderer || m_pWaveformRenderer->getGroup().isEmpty()) {
         if (showDebugWaveformRenderBpmCurve) {
             qDebug() << "[WaveformRenderBpmCurve] Cannot init rate control - no group";
         }
@@ -57,11 +57,11 @@ void WaveformRenderBpmCurve::initRateRatioControl() {
 
     if (showDebugWaveformRenderBpmCurve) {
         qDebug() << "[WaveformRenderBpmCurve] Creating rate control for group:"
-                 << m_waveformRenderer->getGroup();
+                 << m_pWaveformRenderer->getGroup();
     }
 
     m_pRateRatioCO = std::make_unique<ControlProxy>(
-            m_waveformRenderer->getGroup(), "rate_ratio");
+            m_pWaveformRenderer->getGroup(), "rate_ratio");
 
     m_currentRateRatio = m_pRateRatioCO->get();
     if (showDebugWaveformRenderBpmCurve) {
@@ -242,7 +242,7 @@ void WaveformRenderBpmCurve::setup(const QDomNode& node, const SkinContext& skin
 
 // Load BPM curve data from DB for the current track
 void WaveformRenderBpmCurve::loadBpmCurve() {
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
 
     if (!pTrack) {
         if (showDebugWaveformRenderBpmCurve) {
@@ -459,8 +459,8 @@ void WaveformRenderBpmCurve::drawLabel(QPainter* painter,
 
 void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
     // Check if renderer size has changed
-    const float rendererWidth = m_waveformRenderer->getWidth();
-    const float rendererHeight = m_waveformRenderer->getHeight();
+    const float rendererWidth = m_pWaveformRenderer->getWidth();
+    const float rendererHeight = m_pWaveformRenderer->getHeight();
     QSizeF currentRendererSize(rendererWidth, rendererHeight);
 
     bool sizeChanged = (currentRendererSize != m_previousRendererSize);
@@ -470,7 +470,7 @@ void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
             qDebug() << "[WaveformRenderBpmCurve] Renderer size changed to:"
                      << rendererWidth << "x" << rendererHeight;
         }
-        QWidget* widget = dynamic_cast<QWidget*>(m_waveformRenderer);
+        QWidget* widget = dynamic_cast<QWidget*>(m_pWaveformRenderer);
         if (widget) {
             widget->update();
         }
@@ -507,7 +507,7 @@ void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
         return;
     }
 
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (!pTrack) {
         return;
     }
@@ -526,15 +526,15 @@ void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
     }
 
     double trackLengthSeconds = pTrack->getDuration();
-    double trackSamples = m_waveformRenderer->getTrackSamples();
+    double trackSamples = m_pWaveformRenderer->getTrackSamples();
 
     if (trackLengthSeconds <= 0 || trackSamples <= 0) {
         return;
     }
 
     // Get visible range
-    double firstDisplayedPosition = m_waveformRenderer->getFirstDisplayedPosition();
-    double lastDisplayedPosition = m_waveformRenderer->getLastDisplayedPosition();
+    double firstDisplayedPosition = m_pWaveformRenderer->getFirstDisplayedPosition();
+    double lastDisplayedPosition = m_pWaveformRenderer->getLastDisplayedPosition();
 
     firstDisplayedPosition = qMax(0.0, firstDisplayedPosition);
     lastDisplayedPosition = qMin(1.0, lastDisplayedPosition);
@@ -547,7 +547,7 @@ void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
     double startSample = firstDisplayedPosition * trackSamples;
     double endSample = lastDisplayedPosition * trackSamples;
 
-    const Qt::Orientation orientation = m_waveformRenderer->getOrientation();
+    const Qt::Orientation orientation = m_pWaveformRenderer->getOrientation();
 
     PainterScope scope(painter);
     painter->setRenderHint(QPainter::Antialiasing);
@@ -597,9 +597,9 @@ void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
                 continue;
             }
 
-            double x1 = m_waveformRenderer->transformSamplePositionInRendererWorld(
+            double x1 = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                     startPos, ::WaveformRendererAbstract::Play);
-            double x2 = m_waveformRenderer->transformSamplePositionInRendererWorld(
+            double x2 = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                     endPos, ::WaveformRendererAbstract::Play);
             double y1 = mapBpmToY(startBpm, m_yMinBpm, m_yMaxBpm, rendererHeight);
             double y2 = mapBpmToY(endBpm, m_yMinBpm, m_yMaxBpm, rendererHeight);
@@ -633,7 +633,7 @@ void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
             double boundaryPos = boundaryTime * (trackSamples / trackLengthSeconds);
 
             if (boundaryPos >= startSample && boundaryPos <= endSample) {
-                double x = m_waveformRenderer->transformSamplePositionInRendererWorld(
+                double x = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                         boundaryPos, ::WaveformRendererAbstract::Play);
 
                 if (x >= 0 && x <= rendererWidth) {
@@ -678,7 +678,7 @@ void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
     // draw track start
     if (m_style.showTrackStart) {
         painter->setPen(QPen(m_style.trackStartColor, m_style.trackStartWidth, Qt::SolidLine));
-        double trackStartX = m_waveformRenderer->transformSamplePositionInRendererWorld(
+        double trackStartX = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                 0.0, ::WaveformRendererAbstract::Play);
         if (trackStartX >= 0 && trackStartX <= rendererWidth) {
             if (orientation == Qt::Horizontal) {
@@ -706,7 +706,7 @@ void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
 
         // Convert to sample position
         double endPos = endTime * (trackSamples / trackLengthSeconds);
-        double endX = m_waveformRenderer->transformSamplePositionInRendererWorld(
+        double endX = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                 endPos, ::WaveformRendererAbstract::Play);
 
         if (endX >= 0 && endX <= rendererWidth) {
@@ -742,7 +742,7 @@ void WaveformRenderBpmCurve::draw(QPainter* painter, QPaintEvent* /*event*/) {
 
         double firstOffsetPosition = m_segments[0].position + m_offsetSeconds;
         double offsetSample = firstOffsetPosition * (trackSamples / trackLengthSeconds);
-        double offsetX = m_waveformRenderer->transformSamplePositionInRendererWorld(
+        double offsetX = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                 offsetSample, ::WaveformRendererAbstract::Play);
 
         if (offsetX >= 0 && offsetX <= rendererWidth) {

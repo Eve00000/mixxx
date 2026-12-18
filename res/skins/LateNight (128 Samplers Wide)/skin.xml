@@ -129,11 +129,11 @@
       <attribute persist="true" config_key="[Skin],normal_layout_waveforms_separate_window">0</attribute>
       <attribute persist="true" config_key="[Skin],normal_layout_waveforms_two_separate_windows">0</attribute>
 
-      <attribute config_key="[Skin],waveform_controls_large">0</attribute>
-      <attribute config_key="[Channel1],stem_controls_expanded">0</attribute>
-      <attribute config_key="[Channel2],stem_controls_expanded">0</attribute>
-      <attribute config_key="[Channel3],stem_controls_expanded">0</attribute>
-      <attribute config_key="[Channel4],stem_controls_expanded">0</attribute>
+      <attribute persist="true" config_key="[Skin],waveform_controls_large">0</attribute>
+      <attribute persist="true" config_key="[Channel1],stem_controls_expanded">0</attribute>
+      <attribute persist="true" config_key="[Channel2],stem_controls_expanded">0</attribute>
+      <attribute persist="true" config_key="[Channel3],stem_controls_expanded">0</attribute>
+      <attribute persist="true" config_key="[Channel4],stem_controls_expanded">0</attribute>
 
       <!-- Disable hidden effect routing Buttons -->
       <attribute persist="false" config_key="[EffectRack1_EffectUnit1],group_[MasterOutput]_enable">0</attribute>

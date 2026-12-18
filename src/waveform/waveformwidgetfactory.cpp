@@ -22,6 +22,8 @@
 #include <QWindow>
 
 #include "control/controlobject.h"
+#include "control/controlproxy.h"
+#include "control/pollingcontrolproxy.h"
 #include "moc_waveformwidgetfactory.cpp"
 #include "util/cmdlineargs.h"
 #include "util/math.h"
@@ -878,6 +880,87 @@ void WaveformWidgetFactory::notifyZoomChange(WWaveformViewer* viewer) {
     }
 }
 
+// void WaveformWidgetFactory::renderSelf() {
+//     ScopedTimer t(QStringLiteral("WaveformWidgetFactory::render()
+//     %1waveforms"),
+//             static_cast<int>(m_waveformWidgetHolders.size()));
+//
+//     if (!m_skipRender) {
+//         if (m_type) { // no regular updates for an empty waveform
+//             // next rendered frame is displayed after next buffer swap and
+//             than after VSync QVarLengthArray<bool, 10> shouldRenderWaveforms(
+//                     static_cast<int>(m_waveformWidgetHolders.size()));
+//             for (decltype(m_waveformWidgetHolders)::size_type i = 0;
+//                     i < m_waveformWidgetHolders.size();
+//                     i++) {
+//                 WaveformWidgetAbstract* pWaveformWidget =
+//                 m_waveformWidgetHolders[i].m_waveformWidget;
+//                 // Don't bother doing the pre-render work if we aren't going
+//                 to
+//                 // render this widget.
+//                 bool shouldRender = shouldRenderWaveform(pWaveformWidget);
+//                 shouldRenderWaveforms[static_cast<int>(i)] = shouldRender;
+//                 if (!shouldRender) {
+//                     continue;
+//                 }
+//                 // Calculate play position for the new Frame in following run
+//                 pWaveformWidget->preRender(m_vsyncThread);
+//                 // Calculate play position for the new Frame in following run
+//                 // We do this first for all Waveforms, to render all
+//                 Waveforms at the same position
+//                 /*pWaveformWidget->fetchVSyncPositions(m_vsyncThread);*/
+//             }
+//             // qDebug() << "prerender" << m_vsyncThread->elapsed();
+//
+//             // It may happen that there is an artificially delayed due to
+//             // anti tearing driver settings
+//             // all render commands are delayed until the swap from the
+//             previous run is executed for
+//             (decltype(m_waveformWidgetHolders)::size_type i = 0;
+//                     i < m_waveformWidgetHolders.size();
+//                     i++) {
+//                 WaveformWidgetAbstract* pWaveformWidget =
+//                 m_waveformWidgetHolders[i].m_waveformWidget; if
+//                 (!shouldRenderWaveforms[static_cast<int>(i)]) {
+//                     continue;
+//                 }
+//                 pWaveformWidget->render();
+//                 // qDebug() << "render" << i << m_vsyncThread->elapsed();
+//             }
+//         }
+//
+//         // WSpinnys are also double-buffered WGLWidgets, like all the
+//         waveform
+//         // renderers. Render all the WSpinny widgets now.
+//         emit renderSpinnies(m_vsyncThread);
+//         // Same for WVuMeterGL. Note that we are either using WVuMeter or
+//         WVuMeterGL.
+//         // If we are using WVuMeter, this does nothing
+//         emit renderVuMeters(m_vsyncThread);
+//
+//         // Notify all other waveform-like widgets (e.g. WSpinny's) that they
+//         should
+//         // update.
+//         // int t1 = m_vsyncThread->elapsed();
+//         emit waveformUpdateTick();
+//         // qDebug() << "emit" << m_vsyncThread->elapsed() - t1;
+//
+//         m_frameCnt += 1.0f;
+//         mixxx::Duration timeCnt = m_time.elapsed();
+//         if (timeCnt > mixxx::Duration::fromSeconds(1)) {
+//             m_time.start();
+//             m_frameCnt = m_frameCnt * 1000 / timeCnt.toIntegerMillis(); //
+//             latency correction emit waveformMeasured(m_frameCnt,
+//             m_vsyncThread->droppedFrames()); m_frameCnt = 0.0;
+//         }
+//     }
+//
+//     m_pVisualsManager->process(m_endOfTrackWarningTime);
+//     m_pGuiTick->process();
+//
+//     // qDebug() << "refresh end" << m_vsyncThread->elapsed();
+// }
+
 void WaveformWidgetFactory::renderSelf() {
     ScopedTimer t(QStringLiteral("WaveformWidgetFactory::render() %1waveforms"),
             static_cast<int>(m_waveformWidgetHolders.size()));
@@ -890,7 +973,8 @@ void WaveformWidgetFactory::renderSelf() {
             for (decltype(m_waveformWidgetHolders)::size_type i = 0;
                     i < m_waveformWidgetHolders.size();
                     i++) {
-                WaveformWidgetAbstract* pWaveformWidget = m_waveformWidgetHolders[i].m_waveformWidget;
+                WaveformWidgetAbstract* pWaveformWidget =
+                        m_waveformWidgetHolders[i].m_waveformWidget;
                 // Don't bother doing the pre-render work if we aren't going to
                 // render this widget.
                 bool shouldRender = shouldRenderWaveform(pWaveformWidget);
@@ -899,9 +983,10 @@ void WaveformWidgetFactory::renderSelf() {
                     continue;
                 }
                 // Calculate play position for the new Frame in following run
-                pWaveformWidget->preRender(m_vsyncThread);
+                // We do this first for all Waveforms, to render all Waveforms at the same position
+                pWaveformWidget->fetchVSyncPositions(m_vsyncThread);
             }
-            // qDebug() << "prerender" << m_vsyncThread->elapsed();
+            // qDebug() << "prerender" << m_pVsyncThread->elapsed();
 
             // It may happen that there is an artificially delayed due to
             // anti tearing driver settings
@@ -909,12 +994,14 @@ void WaveformWidgetFactory::renderSelf() {
             for (decltype(m_waveformWidgetHolders)::size_type i = 0;
                     i < m_waveformWidgetHolders.size();
                     i++) {
-                WaveformWidgetAbstract* pWaveformWidget = m_waveformWidgetHolders[i].m_waveformWidget;
+                WaveformWidgetAbstract* pWaveformWidget =
+                        m_waveformWidgetHolders[i].m_waveformWidget;
                 if (!shouldRenderWaveforms[static_cast<int>(i)]) {
                     continue;
                 }
+                pWaveformWidget->onPreRender();
                 pWaveformWidget->render();
-                // qDebug() << "render" << i << m_vsyncThread->elapsed();
+                // qDebug() << "render" << i << m_pVsyncThread->elapsed();
             }
         }
 
@@ -927,9 +1014,9 @@ void WaveformWidgetFactory::renderSelf() {
 
         // Notify all other waveform-like widgets (e.g. WSpinny's) that they should
         // update.
-        // int t1 = m_vsyncThread->elapsed();
+        // int t1 = m_pVsyncThread->elapsed();
         emit waveformUpdateTick();
-        // qDebug() << "emit" << m_vsyncThread->elapsed() - t1;
+        // qDebug() << "emit" << m_pVsyncThread->elapsed() - t1;
 
         m_frameCnt += 1.0f;
         mixxx::Duration timeCnt = m_time.elapsed();
@@ -944,7 +1031,7 @@ void WaveformWidgetFactory::renderSelf() {
     m_pVisualsManager->process(m_endOfTrackWarningTime);
     m_pGuiTick->process();
 
-    // qDebug() << "refresh end" << m_vsyncThread->elapsed();
+    // qDebug() << "refresh end" << m_pVsyncThread->elapsed();
 }
 
 bool WaveformWidgetFactory::reportQmlFrame() {
@@ -1736,6 +1823,10 @@ void WaveformWidgetFactory::setStemSplitTracks(bool value) {
     if (m_config) {
         m_config->setValue(ConfigKey(kWaveformGroup, QStringLiteral("stem_split_tracks")),
                 value);
+        PollingControlProxy proxy(kWaveformGroup,
+                QStringLiteral("stem_split_tracks"),
+                ControlFlag::AllowMissingOrInvalid);
+        proxy.set(value);
     }
     m_pStemSplitTracksControl->set(value ? 1.0 : 0.0);
     emit stemSplitTracksChanged(value);

@@ -3491,8 +3491,6 @@ WCueMenuPopup #CueLabelEdit {
 }
 
 /* Color picker in WCueMenuPopup and WTrackMenu (library and decks) */
-WColorPicker QPushButton {
-}
 WColorPicker QPushButton[checked="false"] {
   outline: none;
   border-width: 2px 2px 2px 2px;
@@ -4006,6 +4004,7 @@ WTrackMenu QMenu,
 QLineEdit QMenu,
 QPlainTextEdit QMenu,
 WCueMenuPopup,
+#TrackColorPopup,
 WCoverArtMenu,
 WEffectSelector QAbstractScrollArea,
 WEffectChainPresetButton QMenu,
@@ -4043,6 +4042,7 @@ WCoverArtMenu,
 WCoverArtMenu::item,
 WCueMenuPopup,
 WCueMenuPopup QLabel,
+#TrackColorPopup,
 WEffectSelector QAbstractScrollArea,
 WEffectSelector::item,
 WEffectChainPresetSelector QAbstractScrollArea,

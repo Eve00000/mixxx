@@ -124,16 +124,16 @@ WaveformRenderKeyCurve::WaveformRenderKeyCurve(
     m_pKeyNotationCO = std::make_unique<ControlProxy>(
             mixxx::library::prefs::kKeyNotationConfigKey, this);
 
-    if (!m_waveformRenderer->getGroup().isEmpty()) {
+    if (!m_pWaveformRenderer->getGroup().isEmpty()) {
         m_pPlayPositionCO = std::make_unique<ControlProxy>(
-                m_waveformRenderer->getGroup(), "playposition");
+                m_pWaveformRenderer->getGroup(), "playposition");
         m_playPosition = m_pPlayPositionCO->get();
         m_pKeylockCO = std::make_unique<ControlProxy>(
-                m_waveformRenderer->getGroup(), "keylock");
+                m_pWaveformRenderer->getGroup(), "keylock");
         m_pRateRatioCO = std::make_unique<ControlProxy>(
-                m_waveformRenderer->getGroup(), "rate_ratio");
+                m_pWaveformRenderer->getGroup(), "rate_ratio");
         m_pKeyControlCO = std::make_unique<ControlProxy>(
-                m_waveformRenderer->getGroup(), "pitch");
+                m_pWaveformRenderer->getGroup(), "pitch");
     }
 
     PollingControlProxy proxyShowLancelotWheel(QStringLiteral("[Waveform]"),
@@ -233,7 +233,7 @@ bool WaveformRenderKeyCurve::init() {
 }
 
 bool WaveformRenderKeyCurve::isSubtreeBlocked() const {
-    return m_isSlipRenderer && !m_waveformRenderer->isSlipActive();
+    return m_isSlipRenderer && !m_pWaveformRenderer->isSlipActive();
 }
 
 QString WaveformRenderKeyCurve::keyIdToLancelot(int keyId) const {
@@ -265,7 +265,7 @@ QString WaveformRenderKeyCurve::keyIdToLancelot(int keyId) const {
 }
 
 void WaveformRenderKeyCurve::updateCurrentKey() {
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (!pTrack) {
         if (showDebugAllshaderWaveformRenderKeyCurve) {
             qDebug() << "[WaveformRenderKeyCurve - Allshader] No track info";
@@ -448,14 +448,14 @@ void WaveformRenderKeyCurve::updateTransposedKey() {
 
 void WaveformRenderKeyCurve::getVisibleRange(
         double& startSample, double& endSample, double& width, double& height) {
-    width = static_cast<float>(m_waveformRenderer->getWidth());
-    height = static_cast<float>(m_waveformRenderer->getBreadth());
+    width = static_cast<float>(m_pWaveformRenderer->getWidth());
+    height = static_cast<float>(m_pWaveformRenderer->getBreadth());
 
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (pTrack) {
-        double trackSamples = m_waveformRenderer->getTrackSamples();
-        double firstDisplayedPosition = m_waveformRenderer->getFirstDisplayedPosition();
-        double lastDisplayedPosition = m_waveformRenderer->getLastDisplayedPosition();
+        double trackSamples = m_pWaveformRenderer->getTrackSamples();
+        double firstDisplayedPosition = m_pWaveformRenderer->getFirstDisplayedPosition();
+        double lastDisplayedPosition = m_pWaveformRenderer->getLastDisplayedPosition();
 
         startSample = firstDisplayedPosition * trackSamples;
         endSample = lastDisplayedPosition * trackSamples;
@@ -463,8 +463,8 @@ void WaveformRenderKeyCurve::getVisibleRange(
 }
 
 QImage WaveformRenderKeyCurve::createFullImage() {
-    float width = static_cast<float>(m_waveformRenderer->getWidth());
-    float height = static_cast<float>(m_waveformRenderer->getBreadth());
+    float width = static_cast<float>(m_pWaveformRenderer->getWidth());
+    float height = static_cast<float>(m_pWaveformRenderer->getBreadth());
 
     QImage image(static_cast<int>(width),
             static_cast<int>(height),
@@ -491,13 +491,13 @@ void WaveformRenderKeyCurve::drawKeyMarkers(QPainter& painter, float width, floa
         return;
     }
 
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (!pTrack) {
         return;
     }
 
     double trackLengthSeconds = pTrack->getDuration();
-    double trackSamples = m_waveformRenderer->getTrackSamples();
+    double trackSamples = m_pWaveformRenderer->getTrackSamples();
     double startSample, endSample, dummy;
     getVisibleRange(startSample, endSample, dummy, dummy);
 
@@ -507,7 +507,7 @@ void WaveformRenderKeyCurve::drawKeyMarkers(QPainter& painter, float width, floa
         double startPos = seg.startTime * (trackSamples / trackLengthSeconds);
 
         if (startPos >= startSample && startPos <= endSample) {
-            double x = m_waveformRenderer->transformSamplePositionInRendererWorld(
+            double x = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                     startPos, ::WaveformRendererAbstract::Play);
 
             if (x >= 0 && x <= width) {
@@ -538,13 +538,13 @@ void WaveformRenderKeyCurve::drawKeyLabels(QPainter& painter, float width, float
         return;
     }
 
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     if (!pTrack) {
         return;
     }
 
     double trackLengthSeconds = pTrack->getDuration();
-    double trackSamples = m_waveformRenderer->getTrackSamples();
+    double trackSamples = m_pWaveformRenderer->getTrackSamples();
     double startSample, endSample, dummy;
     getVisibleRange(startSample, endSample, dummy, dummy);
 
@@ -572,7 +572,7 @@ void WaveformRenderKeyCurve::drawKeyLabels(QPainter& painter, float width, float
             continue;
         }
 
-        double x = m_waveformRenderer->transformSamplePositionInRendererWorld(
+        double x = m_pWaveformRenderer->transformSamplePositionInRendererWorld(
                 startPos, ::WaveformRendererAbstract::Play);
 
         if (x >= 0 && x <= width && (x - lastLabelX) >= minLabelSpacing) {
@@ -686,12 +686,12 @@ void WaveformRenderKeyCurve::drawWheelText(
     }
 
     QFont font = painter.font();
-    // int baseFontSize = static_cast<int>(m_waveformRenderer->getHeight() * 0.1);
+    // int baseFontSize = static_cast<int>(m_pWaveformRenderer->getHeight() * 0.1);
     // if (baseFontSize < 8) {
     //     baseFontSize = 8;
     // }
 
-    int baseFontSize = static_cast<int>(m_waveformRenderer->getHeight() * 0.08);
+    int baseFontSize = static_cast<int>(m_pWaveformRenderer->getHeight() * 0.08);
     if (baseFontSize < 7) {
         baseFontSize = 7;
     }
@@ -849,7 +849,7 @@ void WaveformRenderKeyCurve::updateNode() {
             qDebug() << "[WaveformRenderKeyCurve - Allshader] Context available, creating node";
         }
         auto pNode = std::make_unique<WaveformKeyCurveNode>(
-                m_waveformRenderer->getContext(), m_pendingWheelImage);
+                m_pWaveformRenderer->getContext(), m_pendingWheelImage);
         m_pKeyCurveNode = pNode.get();
         m_pKeyCurveNodesParent->appendChildNode(std::move(pNode));
         m_pendingWheelImage = QImage();
@@ -870,8 +870,8 @@ void WaveformRenderKeyCurve::updateNode() {
         m_keylockEnabled = (m_pKeylockCO->get() > 0.5);
     }
 
-    float width = static_cast<float>(m_waveformRenderer->getWidth());
-    float height = static_cast<float>(m_waveformRenderer->getBreadth());
+    float width = static_cast<float>(m_pWaveformRenderer->getWidth());
+    float height = static_cast<float>(m_pWaveformRenderer->getBreadth());
     if (width <= 0 || height <= 0) {
         return;
     }
@@ -900,13 +900,13 @@ void WaveformRenderKeyCurve::updateNode() {
 
     // Update texture
     auto texture = std::make_unique<rendergraph::Texture>(
-            m_waveformRenderer->getContext(), fullImage);
+            m_pWaveformRenderer->getContext(), fullImage);
     dynamic_cast<rendergraph::TextureMaterial&>(m_pKeyCurveNode->material())
             .setTexture(std::move(texture));
     m_pKeyCurveNode->markDirtyMaterial();
 
     // Update position
-    float devicePixelRatio = m_waveformRenderer->getDevicePixelRatio();
+    float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
     m_pKeyCurveNode->updatePosition(0, 0, devicePixelRatio);
     m_pKeyCurveNode->markDirtyGeometry();
 }
@@ -917,8 +917,8 @@ void WaveformRenderKeyCurve::update() {
     }
 
     // Check if renderer size has changed
-    float width = static_cast<float>(m_waveformRenderer->getWidth());
-    float height = static_cast<float>(m_waveformRenderer->getBreadth());
+    float width = static_cast<float>(m_pWaveformRenderer->getWidth());
+    float height = static_cast<float>(m_pWaveformRenderer->getBreadth());
     QSizeF currentRendererSize(width, height);
 
     bool sizeChanged = (currentRendererSize != m_previousRendererSize);
@@ -937,7 +937,7 @@ void WaveformRenderKeyCurve::update() {
     }
 
     // Check if track changed
-    TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    TrackPointer pTrack = m_pWaveformRenderer->getTrackInfo();
     TrackId currentTrackId = pTrack ? pTrack->getId() : TrackId();
 
     if (currentTrackId != m_lastTrackId) {

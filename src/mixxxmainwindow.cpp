@@ -511,15 +511,6 @@ MixxxMainWindow::~MixxxMainWindow() {
     m_pCoreServices->getSettings()->set(ConfigKey("[MainWindow]", "state"),
             QString(saveState().toBase64()));
 
-    // set skin back to default in case it was used with a separate
-    // waveformswindo
-    // m_pCoreServices->getSettings()->setValue(ConfigKey("[Skin]",
-    // "normal_layout_waveforms_separate"), 0.0);
-    // m_pCoreServices->getSettings()->setValue(ConfigKey("[Skin]",
-    // "normal_layout_waveforms_right"), 0.0);
-    // m_pCoreServices->getSettings()->setValue(ConfigKey("[Skin]",
-    // "normal_layout_waveforms_separate_window"), 0.0);
-
     // GUI depends on KeyboardEventFilter, PlayerManager, Library
     qDebug() << t.elapsed(false).debugMillisWithUnit() << "deleting skin";
     // Clear widget pointer list and destroy all update connections before we
@@ -1557,30 +1548,34 @@ void MixxxMainWindow::rebootMixxxView() {
     dumpShortcutState(this, &*m_pMenuBar, "after reboot");
 }
 
-// bool MixxxMainWindow::windowLayoutActive() const {
-//     return m_pLayoutSeparateControl && m_pLayoutWindowControl &&
-//     m_pLayoutWindowControl2w &&
-//             m_pLayoutSeparateControl->get() > 0.0 &&
-//             m_pLayoutWindowControl->get() > 0.0 &&
-//             m_pLayoutWindowControl2w->get() > 0.0;
-// }
-
 void MixxxMainWindow::resetLayoutSettings() {
     const QStringList items = {QStringLiteral("normal_layout_waveforms_separate"),
             QStringLiteral("normal_layout_waveforms_right"),
             QStringLiteral("normal_layout_waveforms_separate_window"),
-            QStringLiteral("normal_layout_waveforms_two_separate_windows")};
+            QStringLiteral("normal_layout_waveforms_two_separate_windows"),
+            QStringLiteral("waveform_controls_large")};
     UserSettingsPointer pConfig = m_pCoreServices->getSettings();
     for (const QString& item : items) {
-        // The value that the skin reads when it is loaded
         pConfig->setValue(ConfigKey(QStringLiteral("[Skin]"), item), 0);
-        // The control, when the skin is loaded (at startup it does not exist
-        // yet and this does nothing): the value that is saved at exit
         PollingControlProxy proxy(QStringLiteral("[Skin]"),
                 item,
                 ControlFlag::AllowMissingOrInvalid);
         proxy.set(0.0);
     }
+
+    QString keyChannel;
+    for (int i = 1; i < 5; ++i) {
+        keyChannel = QString("[Channel%1]").arg(i);
+        pConfig->setValue(ConfigKey(keyChannel, QStringLiteral("stem_controls_expanded")), 0);
+        PollingControlProxy proxy(keyChannel,
+                QStringLiteral("stem_controls_expanded"),
+                ControlFlag::AllowMissingOrInvalid);
+        proxy.set(0.0);
+    }
+    keyChannel.clear();
+    // pConfig->setValue(ConfigKey(QStringLiteral("[Skin]"),
+    // QStringLiteral("stackedWaveforms_splitSize")), 200);
+    // stackedWaveforms_splitSize 629, 338
 }
 
 int MixxxMainWindow::windowLayoutMode() const {

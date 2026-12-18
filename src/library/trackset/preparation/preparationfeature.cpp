@@ -375,13 +375,19 @@ QModelIndex PreparationFeature::constructChildModel(int selectedId) {
                 }
 
                 TreeItem* pItem = pGroupItem->appendChild(label, id);
-                pItem->setBold(m_playlistIdsOfSelectedTrack.contains(id));
-                decorateChild(pItem, id);
+
+                VERIFY_OR_DEBUG_ASSERT(pItem != nullptr) {
+                    continue;
+                }
+                gsl::strict_not_null<TreeItem*> pStrictItem{pItem};
+                pStrictItem->setBold(m_playlistIdsOfSelectedTrack.contains(id));
+                decorateChild(pStrictItem, id);
             } else {
                 // add most recent top-level playlist
                 auto pItem = std::make_unique<TreeItem>(label, id);
-                pItem->setBold(m_playlistIdsOfSelectedTrack.contains(id));
-                decorateChild(pItem.get(), id);
+                gsl::strict_not_null<TreeItem*> pStrictItem{pItem.get()};
+                pStrictItem->setBold(m_playlistIdsOfSelectedTrack.contains(id));
+                decorateChild(pStrictItem, id);
 
                 itemList.push_back(std::move(pItem));
             }
@@ -394,7 +400,7 @@ QModelIndex PreparationFeature::constructChildModel(int selectedId) {
     return indexFromPlaylistId(selectedId);
 }
 
-void PreparationFeature::decorateChild(TreeItem* item, int playlistId) {
+void PreparationFeature::decorateChild(gsl::strict_not_null<TreeItem*> item, int playlistId) {
     if (playlistId == m_currentPlaylistId) {
         item->setIcon(QIcon(":/images/library/ic_library_history_current.svg"));
     } else if (m_playlistDao.isPlaylistLocked(playlistId)) {
