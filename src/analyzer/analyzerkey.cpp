@@ -9,6 +9,7 @@
 #include <QString>
 #include <QVector>
 #include <QtDebug>
+#include <algorithm>
 
 #include "analyzer/analyzertrack.h"
 #include "analyzer/constants.h"
@@ -308,9 +309,17 @@ void AnalyzerKey::storeResults(TrackPointer pTrack) {
     KeyChangeList key_changes = m_pPlugin->getKeyChanges();
     QHash<QString, QString> extraVersionInfo = getExtraVersionInfo(
             m_pluginId, m_bPreferencesFastAnalysisEnabled);
+
+    // In fast analysis mode only the first m_maxFramesToProcess frames are
+    // analyzed. Weight the last detected key only up to that point, not up
+    // to the end of the track.
+    const SINT analyzedFrames = std::min(m_totalFrames, m_maxFramesToProcess);
     Keys track_keys = KeyFactory::makePreferredKeys(
-            key_changes, extraVersionInfo, m_sampleRate, m_totalFrames);
+            key_changes, extraVersionInfo, m_sampleRate, analyzedFrames);
     pTrack->setKeys(track_keys);
+
+    //    key_changes, extraVersionInfo, m_sampleRate, m_totalFrames);
+    // pTrack->setKeys(track_keys);
 
     // KEY SEGMENTS -> JSON & DB
     auto* pExtendedPlugin = dynamic_cast<mixxx::AnalyzerQueenMaryKeyExtended*>(m_pPlugin.get());

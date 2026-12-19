@@ -261,6 +261,7 @@ void Cue::setHotCue(int n) {
         return;
     }
     m_iHotCue = n;
+    m_bDirty = true;
 }
 
 int Cue::getHotCue() const {
