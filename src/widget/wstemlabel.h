@@ -19,6 +19,9 @@ class WStemLabel : public WLabel {
   private slots:
     void updateLabel();
 
+  protected:
+    void showEvent(QShowEvent* pEvent) override;
+
   private:
     void setTextColor(const QColor& color);
     void setLabelText(const QString& text);

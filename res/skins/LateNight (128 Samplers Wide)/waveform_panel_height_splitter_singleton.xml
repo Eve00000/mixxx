@@ -1,0 +1,34 @@
+<Template>
+  <WidgetGroup>
+    <Layout>vertical</Layout>
+    <SizePolicy>me,me</SizePolicy>
+    <Children>
+      <Splitter>
+        <ObjectName>WaveformPanelHeightSplitter</ObjectName>
+        <Orientation>vertical</Orientation>
+        <SizePolicy>me,me</SizePolicy>
+        <SplitSizes>70,30</SplitSizes>
+        <Collapsible>0,0</Collapsible>
+        <Children>
+          <WidgetGroup>
+            <Layout>vertical</Layout>
+            <SizePolicy>me,min</SizePolicy>
+            <Children>
+              <SingletonContainer>
+                <ObjectName>WaveformsSingleton</ObjectName>
+              </SingletonContainer>
+            </Children>
+          </WidgetGroup>
+          <WidgetGroup>
+            <Layout>vertical</Layout>
+            <SizePolicy>me,me</SizePolicy>
+          </WidgetGroup>
+        </Children>
+      </Splitter>
+    </Children>
+    <Connection>
+      <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+      <BindProperty>visible</BindProperty>
+    </Connection>
+  </WidgetGroup>
+</Template>
