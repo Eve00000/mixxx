@@ -17,16 +17,6 @@ using RubberBand::RubberBandStretcher;
 #define RUBBERBANDV3 (RUBBERBAND_API_MAJOR_VERSION >= 3 || \
         (RUBBERBAND_API_MAJOR_VERSION == 2 && RUBBERBAND_API_MINOR_VERSION >= 7))
 
-namespace {
-
-// The slowest tempo ratio that is passed on to the RubberBand R2 engine.
-// Below 1/256, RubberBand's input increment becomes 0, which it divides by
-// (SIGFPE), see https://github.com/mixxxdj/mixxx/issues/7238
-// 1/128 is the next power of two above this crashing value.
-constexpr double kLowerRateLimit = 1.0 / 128.0;
-
-} // namespace
-
 EngineBufferScaleRubberBand::EngineBufferScaleRubberBand(
         ReadAheadManager* pReadAheadManager)
         : m_pReadAheadManager(pReadAheadManager),
@@ -41,7 +31,7 @@ EngineBufferScaleRubberBand::EngineBufferScaleRubberBand(
     onSignalChanged();
 }
 
-void EngineBufferScaleRubberBand::setScaleParameters(double baseRate,
+void EngineBufferScaleRubberBand::setScaleParameters(double base_rate,
         double* pTempoRatio,
         double* pPitchRatio) {
     // Negative speed means we are going backwards. pitch does not affect
@@ -56,16 +46,17 @@ void EngineBufferScaleRubberBand::setScaleParameters(double baseRate,
     // https://bugs.launchpad.net/ubuntu/+bug/1263233
     // https://todo.sr.ht/~breakfastquay/rubberband/5
 
-    double tempoRatioAbs = fabs(*pTempoRatio);
+    double speed_abs = fabs(*pTempoRatio);
     if (runningEngineVersion() == 2) {
-        if (tempoRatioAbs < kLowerRateLimit) {
+        constexpr double kMinSeekSpeed = 1.0 / 128.0;
+        if (speed_abs < kMinSeekSpeed) {
             // Let the caller know we ignored their speed.
-            tempoRatioAbs = *pTempoRatio = 0;
+            speed_abs = *pTempoRatio = 0;
         }
     }
     // RubberBand handles checking for whether the change in pitchScale is a
     // no-op.
-    double pitchScale = fabs(baseRate * *pPitchRatio);
+    double pitchScale = fabs(base_rate * *pPitchRatio);
 
     if (pitchScale > 0) {
         //qDebug() << "EngineBufferScaleRubberBand setPitchScale" << *pitch << pitchScale;
@@ -76,7 +67,7 @@ void EngineBufferScaleRubberBand::setScaleParameters(double baseRate,
     // no-op. Time ratio is the ratio of stretched to unstretched duration. So 1
     // second in real duration is 0.5 seconds in stretched duration if tempo is
     // 2.
-    double timeRatioInverse = baseRate * tempoRatioAbs;
+    double timeRatioInverse = base_rate * speed_abs;
     if (timeRatioInverse > 0) {
         //qDebug() << "EngineBufferScaleRubberBand setTimeRatio" << 1 / timeRatioInverse;
         m_rubberBand.setTimeRatio(1.0 / timeRatioInverse);
@@ -94,15 +85,13 @@ void EngineBufferScaleRubberBand::setScaleParameters(double baseRate,
                 timeRatioInverse += 0.001;
                 m_rubberBand.setTimeRatio(1.0 / timeRatioInverse);
             }
-
-            tempoRatioAbs = timeRatioInverse / baseRate;
-            *pTempoRatio = m_bBackwards ? -tempoRatioAbs : tempoRatioAbs;
+            speed_abs = timeRatioInverse / base_rate;
+            *pTempoRatio = m_bBackwards ? -speed_abs : speed_abs;
         }
     }
-
     // Used by other methods so we need to keep them up to date.
-    m_dBaseRate = baseRate;
-    m_dTempoRatio = tempoRatioAbs;
+    m_dBaseRate = base_rate;
+    m_dTempoRatio = speed_abs;
     m_dPitchRatio = *pPitchRatio;
 }
 
@@ -133,7 +122,6 @@ void EngineBufferScaleRubberBand::onSignalChanged() {
         if (m_buffers[chIdx].size() == MAX_BUFFER_LEN) {
             continue;
         }
-
         m_buffers[chIdx] = mixxx::SampleBuffer(MAX_BUFFER_LEN);
         m_bufferPtrs[chIdx] = m_buffers[chIdx].data();
     }
@@ -147,7 +135,6 @@ void EngineBufferScaleRubberBand::onSignalChanged() {
                 // Process Channels Together. otherwise the result is not
                 // mono-compatible. See #11361
                 RubberBandStretcher::OptionChannelsTogether;
-
         if (m_useOptionWindowShort) {
             rubberbandOptions |= RubberBandStretcher::OptionWindowShort;
         }
@@ -158,7 +145,6 @@ void EngineBufferScaleRubberBand::onSignalChanged() {
             getOutputSignal().getSampleRate(),
             getOutputSignal().getChannelCount(),
             rubberbandOptions);
-
     // Setting the time ratio to a very high value will cause RubberBand
     // to preallocate buffers large enough to (almost certainly)
     // avoid memory reallocations during playback.
@@ -179,51 +165,48 @@ SINT EngineBufferScaleRubberBand::retrieveAndDeinterleave(
     VERIFY_OR_DEBUG_ASSERT(m_rubberBand.isValid()) {
         return 0;
     }
-
     // NOTE: If we still need to throw away padding, then we can also
     //       immediately read those frames in addition to the frames we actually
     //       need for the output
-    SINT receivedFrames;
-
+    SINT received_frames;
     {
         ScopedTimer t(QStringLiteral("RubberBand::retrieve"));
-        receivedFrames = static_cast<SINT>(m_rubberBand.retrieve(
+        received_frames = static_cast<SINT>(m_rubberBand.retrieve(
                 m_bufferPtrs.data(), frames + m_remainingPaddingInOutput, m_buffers[0].size()));
     }
-
-    SINT frameOffset = 0;
+    SINT frame_offset = 0;
 
     // As explained below in `reset()`, the first time this is called we need to
     // drop the silence we fed into the time stretcher as padding from the
     // output
     if (m_remainingPaddingInOutput > 0) {
-        const SINT dropNumFrames = std::min(receivedFrames, m_remainingPaddingInOutput);
+        const SINT drop_num_frames = std::min(received_frames, m_remainingPaddingInOutput);
 
-        m_remainingPaddingInOutput -= dropNumFrames;
-        receivedFrames -= dropNumFrames;
-        frameOffset += dropNumFrames;
+        m_remainingPaddingInOutput -= drop_num_frames;
+        received_frames -= drop_num_frames;
+        frame_offset += drop_num_frames;
     }
 
-    DEBUG_ASSERT(receivedFrames <= frames);
+    DEBUG_ASSERT(received_frames <= frames);
 
     switch (getOutputSignal().getChannelCount()) {
     case mixxx::audio::ChannelCount::stereo():
         SampleUtil::interleaveBuffer(pBuffer,
-                m_buffers[0].data(frameOffset),
-                m_buffers[1].data(frameOffset),
-                receivedFrames);
+                m_buffers[0].data(frame_offset),
+                m_buffers[1].data(frame_offset),
+                received_frames);
         break;
     case mixxx::audio::ChannelCount::stem():
         SampleUtil::interleaveBuffer(pBuffer,
-                m_buffers[0].data(frameOffset),
-                m_buffers[1].data(frameOffset),
-                m_buffers[2].data(frameOffset),
-                m_buffers[3].data(frameOffset),
-                m_buffers[4].data(frameOffset),
-                m_buffers[5].data(frameOffset),
-                m_buffers[6].data(frameOffset),
-                m_buffers[7].data(frameOffset),
-                receivedFrames);
+                m_buffers[0].data(frame_offset),
+                m_buffers[1].data(frame_offset),
+                m_buffers[2].data(frame_offset),
+                m_buffers[3].data(frame_offset),
+                m_buffers[4].data(frame_offset),
+                m_buffers[5].data(frame_offset),
+                m_buffers[6].data(frame_offset),
+                m_buffers[7].data(frame_offset),
+                received_frames);
         break;
     default: {
         int chCount = getOutputSignal().getChannelCount();
@@ -246,7 +229,7 @@ SINT EngineBufferScaleRubberBand::retrieveAndDeinterleave(
     } break;
     }
 
-    return receivedFrames;
+    return received_frames;
 }
 
 void EngineBufferScaleRubberBand::deinterleaveAndProcess(
@@ -314,9 +297,7 @@ double EngineBufferScaleRubberBand::scaleBuffer(
     VERIFY_OR_DEBUG_ASSERT(m_rubberBand.isValid()) {
         return 0.0;
     }
-
     ScopedTimer t(QStringLiteral("EngineBufferScaleRubberBand::scaleBuffer"));
-
     if (m_dBaseRate == 0.0 || m_dTempoRatio == 0.0) {
         SampleUtil::clear(pOutputBuffer, iOutputBufferSize);
         // No actual samples/frames have been read from the
@@ -325,11 +306,10 @@ double EngineBufferScaleRubberBand::scaleBuffer(
     }
 
     double readFramesProcessed = 0;
-    SINT remainingFrames = getOutputSignal().samples2frames(iOutputBufferSize);
+    SINT remaining_frames = getOutputSignal().samples2frames(iOutputBufferSize);
     CSAMPLE* read = pOutputBuffer;
-    bool lastReadFailed = false;
-
-    while (remainingFrames > 0) {
+    bool last_read_failed = false;
+    while (remaining_frames > 0) {
         // ReadAheadManager will eventually read the requested frames with
         // enough calls to retrieveAndDeinterleave because CachingReader returns
         // zeros for reads that are not in cache. So it's safe to loop here
@@ -337,57 +317,52 @@ double EngineBufferScaleRubberBand::scaleBuffer(
         // If the time stretcher has just been reset then this will throw away
         // the first `m_remainingPaddingInOutput` samples of silence padding
         // from the output.
-        SINT receivedFrames = retrieveAndDeinterleave(read, remainingFrames);
-        remainingFrames -= receivedFrames;
-        readFramesProcessed += m_effectiveRate * static_cast<double>(receivedFrames);
-        read += getOutputSignal().frames2samples(receivedFrames);
+        SINT received_frames = retrieveAndDeinterleave(
+                read, remaining_frames);
+        remaining_frames -= received_frames;
+        readFramesProcessed += m_effectiveRate * received_frames;
+        read += getOutputSignal().frames2samples(received_frames);
 
-        const SINT nextBlockFramesRequired =
+        const SINT next_block_frames_required =
                 static_cast<SINT>(m_rubberBand.getSamplesRequired());
-
-        if (remainingFrames > 0 && nextBlockFramesRequired > 0) {
+        if (remaining_frames > 0 && next_block_frames_required > 0) {
             // The requested setting becomes effective after all previous frames have been processed
             m_effectiveRate = m_dBaseRate * m_dTempoRatio;
-
             const SINT available_samples = m_pReadAheadManager->getNextSamples(
                     // The value doesn't matter here. All that matters is we
                     // are going forward or backward.
                     (m_bBackwards ? -1.0 : 1.0) * m_dBaseRate * m_dTempoRatio,
                     m_interleavedReadBuffer.data(),
-                    getOutputSignal().frames2samples(nextBlockFramesRequired),
+                    getOutputSignal().frames2samples(next_block_frames_required),
                     getOutputSignal().getChannelCount());
+            const SINT available_frames = getOutputSignal().samples2frames(available_samples);
 
-            const SINT availableFrames = getOutputSignal().samples2frames(available_samples);
-
-            if (availableFrames > 0) {
-                lastReadFailed = false;
-                deinterleaveAndProcess(m_interleavedReadBuffer.data(), availableFrames);
+            if (available_frames > 0) {
+                last_read_failed = false;
+                deinterleaveAndProcess(m_interleavedReadBuffer.data(), available_frames);
             } else {
                 // We may get 0 samples once if we just hit a loop trigger, e.g.
                 // when reloop_toggle jumps back to loop_in, or when moving a
                 // loop causes the play position to be moved along.
-                if (lastReadFailed) {
+                if (last_read_failed) {
                     // If we get 0 samples repeatedly, flush and break out after
                     // the next retrieval. If we are at EOF this serves to get
                     // the last samples out of RubberBand.
                     qDebug() << "ReadAheadManager::getNextSamples() returned "
                                 "zero samples repeatedly. Padding with silence.";
-
                     SampleUtil::clear(
                             m_interleavedReadBuffer.data(),
-                            getOutputSignal().frames2samples(nextBlockFramesRequired));
-
+                            getOutputSignal().frames2samples(next_block_frames_required));
                     deinterleaveAndProcess(m_interleavedReadBuffer.data(),
-                            nextBlockFramesRequired);
+                            next_block_frames_required);
                 }
-
-                lastReadFailed = true;
+                last_read_failed = true;
             }
         }
     }
 
-    if (remainingFrames > 0) {
-        SampleUtil::clear(read, getOutputSignal().frames2samples(remainingFrames));
+    if (remaining_frames > 0) {
+        SampleUtil::clear(read, getOutputSignal().frames2samples(remaining_frames));
         Counter counter("EngineBufferScaleRubberBand::getScaled underflow");
         counter.increment();
     }
@@ -440,22 +415,19 @@ void EngineBufferScaleRubberBand::reset() {
     //
     // See https://github.com/mixxxdj/mixxx/pull/11120#discussion_r1050011104
     // for more information.
-    size_t remainingFrames = getPreferredStartPad();
-    const size_t blockSize = std::min<size_t>(remainingFrames, m_buffers[0].size());
-
+    size_t remaining_padding = getPreferredStartPad();
+    const size_t block_size = std::min<size_t>(remaining_padding, m_buffers[0].size());
     for (auto& buffer : m_buffers) {
         buffer.clear();
     }
-
-    while (remainingFrames > 0) {
-        const size_t padSamples = std::min<size_t>(remainingFrames, blockSize);
-
+    while (remaining_padding > 0) {
+        const size_t pad_samples = std::min<size_t>(remaining_padding, block_size);
         {
             ScopedTimer t(QStringLiteral("RubberBand::process"));
-            m_rubberBand.process(m_bufferPtrs.data(), padSamples, false);
+            m_rubberBand.process(m_bufferPtrs.data(), pad_samples, false);
         }
 
-        remainingFrames -= padSamples;
+        remaining_padding -= pad_samples;
     }
 
     // The silence we just added covers half a window (see the last paragraph of

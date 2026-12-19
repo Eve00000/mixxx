@@ -3,10 +3,6 @@
 #include <QtDebug>
 #include <atomic>
 
-#if __has_include(<valgrind/valgrind.h>)
-#include <valgrind/valgrind.h>
-#endif
-
 #include "control/controlobject.h"
 #include "engine/sidechain/enginenetworkstream.h"
 #include "float.h"
@@ -75,7 +71,8 @@ SoundDeviceNetwork::SoundDeviceNetwork(
 SoundDeviceNetwork::~SoundDeviceNetwork() {
 }
 
-SoundDeviceStatus SoundDeviceNetwork::open(bool isClkRefDevice, int) {
+SoundDeviceStatus SoundDeviceNetwork::open(bool isClkRefDevice, int syncBuffers) {
+    Q_UNUSED(syncBuffers);
     kLogger.debug() << "open:" << m_deviceId.name;
 
     // Sample rate
@@ -132,7 +129,7 @@ bool SoundDeviceNetwork::isOpen() const {
 }
 
 SoundDeviceStatus SoundDeviceNetwork::close() {
-    //kLogger.debug() << "close:" << getInternalName();
+    // kLogger.debug() << "close:" << getInternalName();
     m_pNetworkStream->stopStream();
     if (m_pThread) {
         m_pThread->stop();
@@ -170,7 +167,10 @@ void SoundDeviceNetwork::readProcess(SINT framesPerBuffer) {
         CSAMPLE* dataPtr2;
         ring_buffer_size_t size2;
         (void)m_inputFifo->aquireWriteRegions(copyCount,
-                &dataPtr1, &size1, &dataPtr2, &size2);
+                &dataPtr1,
+                &size1,
+                &dataPtr2,
+                &size2);
         // Fetch fresh samples and write to the the input buffer
         m_pNetworkStream->read(dataPtr1,
                 size1 / m_numInputChannels);
@@ -186,7 +186,7 @@ void SoundDeviceNetwork::readProcess(SINT framesPerBuffer) {
             // we are not able to consume all frames
             if (m_inputDrift) {
                 // Skip one frame
-                //kLogger.debug() << "readProcess() skip one frame"
+                // kLogger.debug() << "readProcess() skip one frame"
                 //                << (float)writeAvailable / inChunkSize << (float)readAvailable / inChunkSize;
                 m_pNetworkStream->read(dataPtr1, 1);
             } else {
@@ -196,7 +196,7 @@ void SoundDeviceNetwork::readProcess(SINT framesPerBuffer) {
             // We should read at least inChunkSize
             if (m_inputDrift) {
                 // duplicate one frame
-                //kLogger.debug() << "readProcess() duplicate one frame"
+                // kLogger.debug() << "readProcess() duplicate one frame"
                 //                << (float)writeAvailable / inChunkSize << (float)readAvailable / inChunkSize;
                 (void)m_inputFifo->aquireWriteRegions(
                         m_numInputChannels, &dataPtr1, &size1, &dataPtr2, &size2);
@@ -217,7 +217,7 @@ void SoundDeviceNetwork::readProcess(SINT framesPerBuffer) {
     if (inChunkSize > readAvailable) {
         readCount = readAvailable;
         m_pSoundManager->underflowHappened(21);
-        //qDebug() << "readProcess()" << (float)readAvailable / inChunkSize << "underflow";
+        // qDebug() << "readProcess()" << (float)readAvailable / inChunkSize << "underflow";
     }
     if (readCount) {
         CSAMPLE* dataPtr1;
@@ -225,8 +225,7 @@ void SoundDeviceNetwork::readProcess(SINT framesPerBuffer) {
         CSAMPLE* dataPtr2;
         ring_buffer_size_t size2;
         // We use size1 and size2, so we can ignore the return value
-        (void) m_inputFifo->aquireReadRegions(readCount, &dataPtr1, &size1,
-                &dataPtr2, &size2);
+        (void)m_inputFifo->aquireReadRegions(readCount, &dataPtr1, &size1, &dataPtr2, &size2);
         // Fetch fresh samples and write to the the output buffer
         composeInputBuffer(dataPtr1,
                 size1 / m_numInputChannels,
@@ -260,17 +259,16 @@ void SoundDeviceNetwork::writeProcess(SINT framesPerBuffer) {
     if (outChunkSize > writeAvailable) {
         writeCount = writeAvailable;
         m_pSoundManager->underflowHappened(23);
-        //qDebug() << "writeProcess():" << (float) writeAvailable / outChunkSize << "Overflow";
+        // qDebug() << "writeProcess():" << (float) writeAvailable / outChunkSize << "Overflow";
     }
-    //qDebug() << "writeProcess():" << (float) writeAvailable / outChunkSize;
+    // qDebug() << "writeProcess():" << (float) writeAvailable / outChunkSize;
     if (writeCount > 0) {
         CSAMPLE* dataPtr1;
         ring_buffer_size_t size1;
         CSAMPLE* dataPtr2;
         ring_buffer_size_t size2;
         // We use size1 and size2, so we can ignore the return value
-        (void)m_outputFifo->aquireWriteRegions(writeCount, &dataPtr1,
-                &size1, &dataPtr2, &size2);
+        (void)m_outputFifo->aquireWriteRegions(writeCount, &dataPtr1, &size1, &dataPtr2, &size2);
         // Fetch fresh samples and write to the the output buffer
         composeOutputBuffer(dataPtr1, size1 / m_numOutputChannels, 0, m_numOutputChannels);
         if (size2 > 0) {
@@ -292,7 +290,10 @@ void SoundDeviceNetwork::writeProcess(SINT framesPerBuffer) {
     // NetworkStreamWorker::processWrite takes care of
     // keeping every output worker in sync
     m_outputFifo->aquireReadRegions(readAvailable,
-            &dataPtr1, &size1, &dataPtr2, &size2);
+            &dataPtr1,
+            &size1,
+            &dataPtr2,
+            &size2);
 
     const QVector<NetworkOutputStreamWorkerPtr> workers =
             m_pNetworkStream->outputWorkers();
@@ -302,18 +303,24 @@ void SoundDeviceNetwork::writeProcess(SINT framesPerBuffer) {
         }
 
         workerWriteProcess(pWorker,
-                outChunkSize, readAvailable,
-                dataPtr1, size1,
-                dataPtr2, size2);
+                outChunkSize,
+                readAvailable,
+                dataPtr1,
+                size1,
+                dataPtr2,
+                size2);
     }
 
     m_outputFifo->releaseReadRegions(readAvailable);
 }
 
 void SoundDeviceNetwork::workerWriteProcess(NetworkOutputStreamWorkerPtr pWorker,
-        int outChunkSize, int readAvailable,
-        CSAMPLE* dataPtr1, ring_buffer_size_t size1,
-        CSAMPLE* dataPtr2, ring_buffer_size_t size2) {
+        int outChunkSize,
+        int readAvailable,
+        CSAMPLE* dataPtr1,
+        ring_buffer_size_t size1,
+        CSAMPLE* dataPtr2,
+        ring_buffer_size_t size2) {
     int writeExpectedFrames = static_cast<int>(
             pWorker->getStreamTimeFrames() - pWorker->framesWritten());
 
@@ -402,7 +409,8 @@ void SoundDeviceNetwork::workerWriteProcess(NetworkOutputStreamWorkerPtr pWorker
 }
 
 void SoundDeviceNetwork::workerWrite(NetworkOutputStreamWorkerPtr pWorker,
-        const CSAMPLE* buffer, int frames) {
+        const CSAMPLE* buffer,
+        int frames) {
     if (!pWorker->threadWaiting()) {
         pWorker->addFramesWritten(frames);
         return;
@@ -452,7 +460,10 @@ void SoundDeviceNetwork::workerWriteSilence(NetworkOutputStreamWorkerPtr pWorker
             ring_buffer_size_t size2;
 
             (void)pFifo->aquireWriteRegions(clearCount,
-                    &dataPtr1, &size1, &dataPtr2, &size2);
+                    &dataPtr1,
+                    &size1,
+                    &dataPtr2,
+                    &size2);
             SampleUtil::clear(dataPtr1, size1);
             if (size2 > 0) {
                 SampleUtil::clear(dataPtr2, size2);
@@ -474,8 +485,7 @@ void SoundDeviceNetwork::callbackProcessClkRef() {
     updateCallbackEntryToDacTime(framesPerBuffer);
 
     Trace trace("SoundDeviceNetwork::callbackProcessClkRef %1",
-                m_deviceId.name);
-
+            m_deviceId.name);
 
     if (!m_denormals) {
         m_denormals = true;
@@ -495,14 +505,14 @@ void SoundDeviceNetwork::callbackProcessClkRef() {
             qDebug() << "SSE: Enabling denormals to zero mode";
             _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
         } else {
-             qDebug() << "SSE: Denormals to zero mode already enabled";
+            qDebug() << "SSE: Denormals to zero mode already enabled";
         }
 
         if (!_MM_GET_FLUSH_ZERO_MODE()) {
             qDebug() << "SSE: Enabling flush to zero mode";
             _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
         } else {
-             qDebug() << "SSE: Flush to zero mode already enabled";
+            qDebug() << "SSE: Flush to zero mode already enabled";
         }
 #endif
 
@@ -511,26 +521,21 @@ void SoundDeviceNetwork::callbackProcessClkRef() {
         // Load the register into our variable.
         int64_t savedFPCR;
         asm volatile("mrs %[savedFPCR], FPCR"
-                     : [ savedFPCR ] "=r"(savedFPCR));
+                : [savedFPCR] "=r"(savedFPCR));
 
         qDebug() << "aarch64 FPCR: setting bit 24 to 1 to enable Flush-to-zero";
         // Bit 24 is the flush-to-zero mode control bit. Setting it to 1 flushes denormals to 0.
         asm volatile("msr FPCR, %[src]"
-                     :
-                     : [ src ] "r"(savedFPCR | (1 << 24)));
+                :
+                : [src] "r"(savedFPCR | (1 << 24)));
 #endif
         // verify if flush to zero or denormals to zero works
         // test passes if one of the two flag is set.
         volatile double doubleMin = DBL_MIN; // the smallest normalized double
-#if __has_include(<valgrind/valgrind.h>)
-        if (RUNNING_ON_VALGRIND) {
-            qDebug() << "Network Sound: Skipping denormals to zero check: running under Valgrind";
-        } else
-#endif
-            VERIFY_OR_DEBUG_ASSERT(doubleMin / 2 == 0.0) {
-                qWarning() << "Network Sound: Denormals to zero mode is not working. "
-                              "EQs and effects may suffer high CPU load";
-            }
+        VERIFY_OR_DEBUG_ASSERT(doubleMin / 2 == 0.0) {
+            qWarning() << "Network Sound: Denormals to zero mode is not working. "
+                          "EQs and effects may suffer high CPU load";
+        }
         else {
             qDebug() << "Network Sound: Denormals to zero mode is working";
         }
@@ -560,7 +565,7 @@ void SoundDeviceNetwork::updateCallbackEntryToDacTime(SINT framesPerBuffer) {
     double callbackEntrytoDacSecs = (m_targetTime - currentTime) / 1000000.0;
     callbackEntrytoDacSecs = math_max(callbackEntrytoDacSecs, 0.0001);
     VisualPlayPosition::setCallbackEntryToDacSecs(callbackEntrytoDacSecs, m_clkRefTimer);
-    //qDebug() << callbackEntrytoDacSecs << timeSinceLastCbSecs;
+    // qDebug() << callbackEntrytoDacSecs << timeSinceLastCbSecs;
 }
 
 void SoundDeviceNetwork::updateAudioLatencyUsage(SINT framesPerBuffer) {
@@ -588,7 +593,7 @@ void SoundDeviceNetwork::updateAudioLatencyUsage(SINT framesPerBuffer) {
         sleepUs = static_cast<unsigned long>(remain);
     }
 
-    //qDebug() << "sleep" << sleepUs;
+    // qDebug() << "sleep" << sleepUs;
 
     // measure time in Audio callback at the very last
     m_timeInAudioCallback += m_clkRefTimer.elapsed();

@@ -1,0 +1,9 @@
+<Template>
+  <SingletonContainer>
+    <ObjectName>SkinSettingsSingleton</ObjectName>
+    <Connection>
+      <ConfigKey persist="true">[Skin],show_settings</ConfigKey>
+      <BindProperty>visible</BindProperty>
+    </Connection>
+  </SingletonContainer>
+</Template>

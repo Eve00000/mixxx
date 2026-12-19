@@ -1,0 +1,9 @@
+<Template>
+  <SingletonContainer>
+    <ObjectName>MixerSingleton</ObjectName>
+    <Connection>
+      <ConfigKey persist="true">[Skin],show_mixer</ConfigKey>
+      <BindProperty>visible</BindProperty>
+    </Connection>
+  </SingletonContainer>
+</Template>
