@@ -34,8 +34,8 @@ class EngineBufferScaleRubberBand final : public EngineBufferScale {
     void useOptionWindowShort(bool enable);
 
     void setScaleParameters(double base_rate,
-                            double* pTempoRatio,
-                            double* pPitchRatio) override;
+            double* pTempoRatio,
+            double* pPitchRatio) override;
 
     double scaleBuffer(
             CSAMPLE* pOutputBuffer,

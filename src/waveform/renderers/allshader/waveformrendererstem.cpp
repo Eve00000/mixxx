@@ -218,7 +218,8 @@ bool WaveformRendererStem::preprocessInner() {
 
     const uint selectedStems = m_pWaveformRenderer->getSelectedStems();
 
-    const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    // const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    const float devicePixelRatio = static_cast<float>(m_pWaveformRenderer->getDevicePixelRatio());
     const int length = static_cast<int>(m_pWaveformRenderer->getLength());
     const int pixelLength = static_cast<int>(length * devicePixelRatio);
     // const int stripLength = static_cast<int>(static_cast<float>(pixelLength) / kPixelPerStrip);

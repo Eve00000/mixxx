@@ -541,7 +541,8 @@ void WaveformRenderBpmCurve::updateNode() {
     m_pBpmCurveNode->markDirtyMaterial();
 
     // Position to cover the entire waveform area
-    float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    // float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    const float devicePixelRatio = static_cast<float>(m_pWaveformRenderer->getDevicePixelRatio());
     m_pBpmCurveNode->updatePosition(0, 0, devicePixelRatio);
     m_pBpmCurveNode->markDirtyGeometry();
 }

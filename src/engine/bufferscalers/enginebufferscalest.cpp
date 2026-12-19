@@ -44,9 +44,8 @@ EngineBufferScaleST::~EngineBufferScaleST() {
 }
 
 void EngineBufferScaleST::setScaleParameters(double base_rate,
-                                             double* pTempoRatio,
-                                             double* pPitchRatio) {
-
+        double* pTempoRatio,
+        double* pPitchRatio) {
     // Negative speed means we are going backwards. pitch does not affect
     // the playback direction.
     m_bBackwards = *pTempoRatio < 0;

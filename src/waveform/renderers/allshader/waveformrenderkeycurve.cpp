@@ -906,7 +906,8 @@ void WaveformRenderKeyCurve::updateNode() {
     m_pKeyCurveNode->markDirtyMaterial();
 
     // Update position
-    float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    // float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    const float devicePixelRatio = static_cast<float>(m_pWaveformRenderer->getDevicePixelRatio());
     m_pKeyCurveNode->updatePosition(0, 0, devicePixelRatio);
     m_pKeyCurveNode->markDirtyGeometry();
 }
