@@ -333,4 +333,5 @@ class RateControl : public EngineControl {
     static std::atomic<bool> m_backspinStart;
     // Stay paused after the backspin: pauses the deck with the flick
     std::unique_ptr<PollingControlProxy> m_pPlay;
+    bool m_autoDJActive;
 };

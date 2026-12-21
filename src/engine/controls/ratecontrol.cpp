@@ -9,6 +9,7 @@
 #include "control/controlproxy.h"
 #include "control/controlpushbutton.h"
 #include "control/controlttrotary.h"
+#include "control/pollingcontrolproxy.h"
 #include "engine/controls/bpmcontrol.h"
 #include "engine/controls/enginecontrol.h"
 #include "engine/positionscratchcontroller.h"
@@ -415,7 +416,8 @@ RateControl::RateControl(const QString& group, UserSettingsPointer pConfig)
           m_reverseRollActive(false),
           m_backspinReversing(false),
           m_landingSeekPending(false),
-          m_slipCatchUp(false) {
+          m_slipCatchUp(false),
+          m_autoDJActive(false) {
     // Vinyl control COs are only created for main decks
     if (PlayerManager::isDeckGroup(getGroup())) {
         m_pVCEnabled = ControlObject::getControl(
@@ -1223,6 +1225,15 @@ double RateControl::calculateSpeed(double baserate,
     } else if (!paused) {
         if (m_prevPaused) {
             m_slipCatchUp = false;
+            PollingControlProxy proxyAutoDJActive(QStringLiteral("[AutoDJ]"),
+                    QStringLiteral("enabled"),
+                    ControlFlag::AllowMissingOrInvalid);
+            m_autoDJActive = proxyAutoDJActive.get() > 0.0;
+            if (m_autoDJActive) {
+                m_platterSpeed = 1.0;
+                m_spinningDown = false;
+                m_latchedPlay = false;
+            }
             if (cloneSeek) {
                 // Cloned start: no ramp, start at full speed
                 m_platterSpeed = 1.0;
@@ -1248,6 +1259,14 @@ double RateControl::calculateSpeed(double baserate,
         }
     } else {
         m_slipCatchUp = false;
+        PollingControlProxy proxyAutoDJActive(QStringLiteral("[AutoDJ]"),
+                QStringLiteral("enabled"),
+                ControlFlag::AllowMissingOrInvalid);
+        m_autoDJActive = proxyAutoDJActive.get() > 0.0;
+        if (m_autoDJActive) {
+            m_spinningDown = false;
+            return rate;
+        }
         if (m_rampDownEnabled && !m_prevPaused && m_latchedPlay && !seeked) {
             // A latched play was paused: spin down from the current speed
             m_spinningDown = true;

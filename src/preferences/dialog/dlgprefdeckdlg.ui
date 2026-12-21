@@ -661,91 +661,7 @@
                     </property>
                   </widget>
                 </item>
-                <item row="13" column="1" colspan="2">
-                  <widget class="QCheckBox" name="checkBoxRampDownEnabled">
-                    <property name="text">
-                      <string>Enable physical spin-down ramp</string>
-                    </property>
-                  </widget>
-                </item>
-                <item row="14" column="0">
-                  <widget class="QLabel" name="labelRampDownMode">
-                    <property name="text">
-                      <string>Spin-down type</string>
-                    </property>
-                    <property name="buddy">
-                      <cstring>radioButtonRampDownBrake</cstring>
-                    </property>
-                  </widget>
-                </item>
-                <item row="14" column="1">
-                  <widget class="QRadioButton" name="radioButtonRampDownBrake">
-                    <property name="toolTip">
-                      <string>Stop button: the electronic brake stops the platter quickly</string>
-                    </property>
-                    <property name="text">
-                      <string>Brake</string>
-                    </property>
-                    <attribute name="buttonGroup">
-                      <string notr="true">buttonGroupRampDownMode</string>
-                    </attribute>
-                  </widget>
-                </item>
-                <item row="14" column="2">
-                  <widget class="QRadioButton" name="radioButtonRampDownPowerCut">
-                    <property name="toolTip">
-                      <string>Power switch off: no brake, the platter coasts slowly to a standstill</string>
-                    </property>
-                    <property name="text">
-                      <string>Power cut</string>
-                    </property>
-                    <attribute name="buttonGroup">
-                      <string notr="true">buttonGroupRampDownMode</string>
-                    </attribute>
-                  </widget>
-                </item>
-                <item row="15" column="0">
-                  <widget class="QLabel" name="labelRampMode">
-                    <property name="text">
-                      <string>Platter type</string>
-                    </property>
-                    <property name="buddy">
-                      <cstring>comboBoxRampUpMode</cstring>
-                    </property>
-                  </widget>
-                </item>
-                <item row="15" column="1" colspan="2">
-                  <widget class="QComboBox" name="comboBoxRampUpMode">
-                    <item>
-                      <property name="text">
-                        <string>33 RPM (Heavier)</string>
-                      </property>
-                    </item>
-                    <item>
-                      <property name="text">
-                        <string>45 RPM (Lighter)</string>
-                      </property>
-                    </item>
-                  </widget>
-                </item>
-                <item row="16" column="0">
-                  <widget class="QLabel" name="labelRampPitchRange">
-                    <property name="text">
-                      <string>Target range</string>
-                    </property>
-                    <property name="buddy">
-                      <cstring>checkBoxRampUpIncludePitch</cstring>
-                    </property>
-                  </widget>
-                </item>
-                <item row="16" column="1" colspan="2">
-                  <widget class="QCheckBox" name="checkBoxRampUpIncludePitch">
-                    <property name="text">
-                      <string>Ramp up to RPM + Pitch Slider</string>
-                    </property>
-                  </widget>
-                </item>
-                <item row="17" column="0">
+                <item row="13" column="0">
                   <widget class="QLabel" name="labelRampUpTime">
                     <property name="text">
                       <string>Spin-up time</string>
@@ -755,7 +671,7 @@
                     </property>
                   </widget>
                 </item>
-                <item row="17" column="1">
+                <item row="13" column="1">
                   <widget class="QSlider" name="sliderRampUpTime">
                     <property name="toolTip">
                       <string>
@@ -789,14 +705,21 @@
                     </property>
                   </widget>
                 </item>
-                <item row="17" column="2">
+                <item row="13" column="2">
                   <widget class="QLabel" name="labelRampUpTimeValue">
                     <property name="text">
                       <string notr="true">100 %</string>
                     </property>
                   </widget>
                 </item>
-                <item row="18" column="0">
+                <item row="14" column="1" colspan="2">
+                  <widget class="QCheckBox" name="checkBoxRampDownEnabled">
+                    <property name="text">
+                      <string>Enable physical spin-down ramp</string>
+                    </property>
+                  </widget>
+                </item>
+                <item row="15" column="0">
                   <widget class="QLabel" name="labelRampDownTime">
                     <property name="text">
                       <string>Spin-down time</string>
@@ -806,7 +729,7 @@
                     </property>
                   </widget>
                 </item>
-                <item row="18" column="1">
+                <item row="15" column="1">
                   <widget class="QSlider" name="sliderRampDownTime">
                     <property name="toolTip">
                       <string>
@@ -840,13 +763,92 @@
                     </property>
                   </widget>
                 </item>
-                <item row="18" column="2">
+                <item row="15" column="2">
                   <widget class="QLabel" name="labelRampDownTimeValue">
                     <property name="text">
                       <string notr="true">100 %</string>
                     </property>
                   </widget>
                 </item>
+                <item row="16" column="0">
+                  <widget class="QLabel" name="labelRampDownMode">
+                    <property name="text">
+                      <string>Spin-down type</string>
+                    </property>
+                    <property name="buddy">
+                      <cstring>radioButtonRampDownBrake</cstring>
+                    </property>
+                  </widget>
+                </item>
+                <item row="16" column="1">
+                  <widget class="QRadioButton" name="radioButtonRampDownBrake">
+                    <property name="toolTip">
+                      <string>Stop button: the electronic brake stops the platter quickly</string>
+                    </property>
+                    <property name="text">
+                      <string>Brake</string>
+                    </property>
+                    <attribute name="buttonGroup">
+                      <string notr="true">buttonGroupRampDownMode</string>
+                    </attribute>
+                  </widget>
+                </item>
+                <item row="16" column="2">
+                  <widget class="QRadioButton" name="radioButtonRampDownPowerCut">
+                    <property name="toolTip">
+                      <string>Power switch off: no brake, the platter coasts slowly to a standstill</string>
+                    </property>
+                    <property name="text">
+                      <string>Power cut</string>
+                    </property>
+                    <attribute name="buttonGroup">
+                      <string notr="true">buttonGroupRampDownMode</string>
+                    </attribute>
+                  </widget>
+                </item>
+                <item row="17" column="0">
+                  <widget class="QLabel" name="labelRampMode">
+                    <property name="text">
+                      <string>Platter type</string>
+                    </property>
+                    <property name="buddy">
+                      <cstring>comboBoxRampUpMode</cstring>
+                    </property>
+                  </widget>
+                </item>
+                <item row="17" column="1" colspan="2">
+                  <widget class="QComboBox" name="comboBoxRampUpMode">
+                    <item>
+                      <property name="text">
+                        <string>33 RPM (Heavier)</string>
+                      </property>
+                    </item>
+                    <item>
+                      <property name="text">
+                        <string>45 RPM (Lighter)</string>
+                      </property>
+                    </item>
+                  </widget>
+                </item>
+                <item row="18" column="0">
+                  <widget class="QLabel" name="labelRampPitchRange">
+                    <property name="text">
+                      <string>Target range</string>
+                    </property>
+                    <property name="buddy">
+                      <cstring>checkBoxRampUpIncludePitch</cstring>
+                    </property>
+                  </widget>
+                </item>
+                <item row="18" column="1" colspan="2">
+                  <widget class="QCheckBox" name="checkBoxRampUpIncludePitch">
+                    <property name="text">
+                      <string>Ramp up to RPM + Pitch Slider</string>
+                    </property>
+                  </widget>
+                </item>
+
+
                 <item row="19" column="0">
                   <widget class="QLabel" name="labelReverseButtonMode">
                     <property name="text">
