@@ -16,6 +16,7 @@ class WaveformRenderMark;
 class WaveformRenderMarkRange;
 class WaveformRenderBpmCurve;
 class WaveformRenderKeyCurve;
+class WaveformRenderTrackInfo;
 } // namespace allshader
 
 class allshader::WaveformWidget final : public ::WGLWidget,
@@ -100,6 +101,7 @@ class allshader::WaveformWidget final : public ::WGLWidget,
     WaveformRenderKeyCurve* m_pWaveformRenderKeyCurve;
     WaveformRenderMarkRange* m_pWaveformRenderMarkRange;
     WaveformRenderMark* m_pWaveformRenderMarkSlip;
+    WaveformRenderTrackInfo* m_pWaveformRenderTrackInfo;
 
     WaveformRendererSignalBase* m_pWaveformRendererSignal;
 

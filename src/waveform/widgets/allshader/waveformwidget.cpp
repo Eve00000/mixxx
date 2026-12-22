@@ -22,6 +22,7 @@
 #include "waveform/renderers/allshader/waveformrenderkeycurve.h"
 #include "waveform/renderers/allshader/waveformrendermark.h"
 #include "waveform/renderers/allshader/waveformrendermarkrange.h"
+#include "waveform/renderers/allshader/waveformrendertrackinfo.h"
 #include "waveform/waveformwidgetfactory.h"
 #include "waveform/widgets/allshader/moc_waveformwidget.cpp"
 
@@ -100,6 +101,8 @@ WaveformWidget::WaveformWidget(QWidget* parent,
                 addRendererNode<WaveformRenderBpmCurve>());
         m_pWaveformRenderKeyCurve = pOpacityNode->appendChildNode(
                 addRendererNode<WaveformRenderKeyCurve>());
+        m_pWaveformRenderTrackInfo = pOpacityNode->appendChildNode(
+                addRendererNode<WaveformRenderTrackInfo>());
 
     } else {
         // adding the curves here for waveforms not supporting slip
@@ -107,6 +110,8 @@ WaveformWidget::WaveformWidget(QWidget* parent,
                 addRendererNode<WaveformRenderBpmCurve>());
         m_pWaveformRenderKeyCurve = pOpacityNode->appendChildNode(
                 addRendererNode<WaveformRenderKeyCurve>());
+        m_pWaveformRenderTrackInfo = pOpacityNode->appendChildNode(
+                addRendererNode<WaveformRenderTrackInfo>());
     }
 
     m_initSuccess = init();
@@ -179,6 +184,7 @@ void WaveformWidget::paintGL() {
     m_pWaveformRenderBpmCurve->update();
     m_pWaveformRenderKeyCurve->update();
     m_pWaveformRenderMarkRange->update();
+    m_pWaveformRenderTrackInfo->update();
     if (m_pWaveformRenderMarkSlip) {
         m_pWaveformRenderMarkSlip->update();
     }

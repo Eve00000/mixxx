@@ -13,6 +13,7 @@
 #include "waveform/renderers/waveformrenderkeycurve.h"
 #include "waveform/renderers/waveformrendermark.h"
 #include "waveform/renderers/waveformrendermarkrange.h"
+#include "waveform/renderers/waveformrendertrackinfo.h"
 
 RGBWaveformWidget::RGBWaveformWidget(const QString& group,
         QWidget* parent,
@@ -25,6 +26,7 @@ RGBWaveformWidget::RGBWaveformWidget(const QString& group,
     addRenderer<WaveformRendererRGB>(options);
     m_rendererStack.push_back(new WaveformRenderBpmCurve(this));
     m_rendererStack.push_back(new WaveformRenderKeyCurve(this));
+    m_rendererStack.push_back(new WaveformRenderTrackInfo(this));
     addRenderer<WaveformRenderBeat>();
     addRenderer<WaveformRenderMark>();
 

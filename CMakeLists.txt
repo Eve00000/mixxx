@@ -1869,6 +1869,8 @@ add_library(
   src/waveform/renderers/waveformrendermark.cpp
   src/waveform/renderers/waveformrendermarkbase.cpp
   src/waveform/renderers/waveformrendermarkrange.cpp
+  src/waveform/renderers/waveformrendertrackinfo.cpp
+  src/waveform/renderers/waveformrendertrackinfobase.cpp
   src/waveform/renderers/waveformsignalcolors.cpp
   src/waveform/renderers/waveformwidgetrenderer.cpp
   src/waveform/sharedglcontext.cpp
@@ -2169,6 +2171,7 @@ if(QOPENGL)
       src/waveform/renderers/allshader/waveformrenderbpmcurve.cpp
       src/waveform/renderers/allshader/waveformrenderkeycurve.cpp
       src/waveform/renderers/allshader/waveformrendermarkrange.cpp
+      src/waveform/renderers/allshader/waveformrendertrackinfo.cpp
       src/waveform/widgets/allshader/waveformwidget.cpp
       src/widget/openglwindow.cpp
       src/widget/tooltipqopengl.cpp
@@ -4389,6 +4392,7 @@ if(QML)
       src/waveform/renderers/allshader/waveformrenderkeycurve.cpp
       src/waveform/renderers/allshader/waveformrendermark.cpp
       src/waveform/renderers/allshader/waveformrendermarkrange.cpp
+      src/waveform/renderers/allshader/waveformrendertrackinfo.cpp
       src/waveform/renderers/allshader/waveformrendererslipmode.cpp
       src/waveform/renderers/allshader/waveformrendererfiltered.cpp
       src/waveform/renderers/allshader/waveformrendererhsv.cpp

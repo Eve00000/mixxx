@@ -60,6 +60,11 @@ class DlgPrefWaveform : public DlgPreferencePage, public Ui::DlgPrefWaveformDlg 
     void slotSetUntilMarkHorizAlign(int index);
     void slotSetUntilMarkTextPointSize(int value);
     void slotSetUntilMarkTextHeightLimit(int index);
+
+    void slotSetTrackInfoVerticalAlign(int index);
+    void slotSetTrackInfoHorizontalAlign(int index);
+    void slotSetTrackInfoTextPointSize(int value);
+    void slotSetTrackInfoTextHeightLimit(int index);
 #ifdef __STEM__
     void slotStemOpacity(double value);
     void slotStemReorderOnChange(bool value);
@@ -83,6 +88,13 @@ class DlgPrefWaveform : public DlgPreferencePage, public Ui::DlgPrefWaveformDlg 
     void slotSetOverviewShowBpmMarkers(bool checked);
     void slotSetOverviewShowKeyMarkers(bool checked);
 
+    void slotSetTrackInfoEnabled(bool checked);
+    void slotSetTrackInfoTitle(bool checked);
+    void slotSetTrackInfoArtist(bool checked);
+    void slotSetTrackInfoDeckNr(bool checked);
+    void slotSetTrackInfoTimeElapsed(bool checked);
+    void slotSetTrackInfoTimeRemaining(bool checked);
+
   private:
     void initWaveformControl();
     void calculateCachedWaveformDiskUsage();
@@ -94,6 +106,7 @@ class DlgPrefWaveform : public DlgPreferencePage, public Ui::DlgPrefWaveformDlg 
     void updateWaveformGainEnabled();
     void updateStemOptionsEnabled();
     void notifyQmlWaveformSettingsChanged();
+    void saveTrackInfo();
 
     std::unique_ptr<ControlPushButton> m_pTypeControl;
     std::unique_ptr<ControlObject> m_pOverviewMinuteMarkersControl;
@@ -109,6 +122,17 @@ class DlgPrefWaveform : public DlgPreferencePage, public Ui::DlgPrefWaveformDlg 
     std::unique_ptr<ControlObject> m_pOverviewShowBpmCurve;
     std::unique_ptr<ControlObject> m_pOverviewShowBpmMarkers;
     std::unique_ptr<ControlObject> m_pOverviewShowKeyMarkers;
+
+    std::unique_ptr<ControlObject> m_pShowTrackInfo;
+    std::unique_ptr<ControlObject> m_pShowTrackInfoTitle;
+    std::unique_ptr<ControlObject> m_pShowTrackInfoArtist;
+    std::unique_ptr<ControlObject> m_pShowTrackInfoDeckNr;
+    std::unique_ptr<ControlObject> m_pShowTrackInfoTimeElapsed;
+    std::unique_ptr<ControlObject> m_pShowTrackInfoTimeRemaining;
+    std::unique_ptr<ControlObject> m_pShowTrackInfoVerticalAlign;
+    std::unique_ptr<ControlObject> m_pShowTrackInfoHorizontalAlign;
+    std::unique_ptr<ControlObject> m_pShowTrackInfoTextPointSize;
+    std::unique_ptr<ControlObject> m_pShowTrackInfoTextHeightLimit;
 
     UserSettingsPointer m_pConfig;
     std::shared_ptr<Library> m_pLibrary;
