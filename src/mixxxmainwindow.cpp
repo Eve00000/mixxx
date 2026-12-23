@@ -1573,9 +1573,6 @@ void MixxxMainWindow::resetLayoutSettings() {
         proxy.set(0.0);
     }
     keyChannel.clear();
-    // pConfig->setValue(ConfigKey(QStringLiteral("[Skin]"),
-    // QStringLiteral("stackedWaveforms_splitSize")), 200);
-    // stackedWaveforms_splitSize 629, 338
 }
 
 int MixxxMainWindow::windowLayoutMode() const {
@@ -2011,37 +2008,5 @@ void MixxxMainWindow::createSkinProxies() {
         pControl->setDefaultValue(1.0);
         pControl->set(1.0);
     }
-    // if (!ControlObject::getControl(ConfigKey("[Channel1]", "stem_controls_expanded"))) {
-    //     auto* pControl = new ControlPushButton(
-    //             ConfigKey("[Channel1]", "stem_controls_expanded"),
-    //             /*bPersist*/ true);
-    //     pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
-    //     pControl->setDefaultValue(1.0);
-    //     pControl->set(1.0);
-    // }
-    // if (!ControlObject::getControl(ConfigKey("[Channel2]", "stem_controls_expanded"))) {
-    //     auto* pControl = new ControlPushButton(
-    //             ConfigKey("[Channel2]", "stem_controls_expanded"),
-    //             /*bPersist*/ true);
-    //     pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
-    //     pControl->setDefaultValue(1.0);
-    //     pControl->set(1.0);
-    // }
-    // if (!ControlObject::getControl(ConfigKey("[Channel3]", "stem_controls_expanded"))) {
-    //     auto* pControl = new ControlPushButton(
-    //             ConfigKey("[Channel3]", "stem_controls_expanded"),
-    //             /*bPersist*/ true);
-    //     pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
-    //     pControl->setDefaultValue(1.0);
-    //     pControl->set(1.0);
-    // }
-    // if (!ControlObject::getControl(ConfigKey("[Channel4]", "stem_controls_expanded"))) {
-    //     auto* pControl = new ControlPushButton(
-    //             ConfigKey("[Channel4]", "stem_controls_expanded"),
-    //             /*bPersist*/ true);
-    //     pControl->setButtonMode(mixxx::control::ButtonMode::Toggle);
-    //     pControl->setDefaultValue(1.0);
-    //     pControl->set(1.0);
-    // }
 #endif
 }

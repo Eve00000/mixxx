@@ -20,7 +20,7 @@ const ConfigKey kConfigKeyNowPlayingAppendMode = ConfigKey("[NowPlaying]", "Appe
 const ConfigKey kConfigKeyNowPlayingAddTimestamp = ConfigKey("[NowPlaying]", "AddTimestamp");
 const ConfigKey kConfigKeyNowPlayingArchive = ConfigKey("[NowPlaying]", "Archive");
 
-constexpr bool kDefaultNowPlayingEnabled = true;
+constexpr bool kDefaultNowPlayingEnabled = false;
 constexpr int kDefaultPollInterval = 1000;
 constexpr bool kDefaultAppendMode = false;
 constexpr bool kDefaultAddTimestamp = true;
@@ -28,7 +28,7 @@ constexpr bool kDefaultArchive = true;
 
 constexpr int MAX_DECKS = 4;
 constexpr double VOLUME_THRESHOLD = 0.001;
-constexpr bool debugNowPlaing = true;
+constexpr bool debugNowPlaying = true;
 } // namespace
 
 // NowPlaying Main
@@ -88,7 +88,9 @@ NowPlayingWorker::NowPlayingWorker(UserSettingsPointer pConfig, QObject* parent)
           m_addTimestamp(true),
           m_archive(true) {
     VERIFY_OR_DEBUG_ASSERT(m_pConfig) {
-        qDebug() << "[NowPlaying]: UserSettingsPointer is null!";
+        if (debugNowPlaying) {
+            qDebug() << "[NowPlaying]: UserSettingsPointer is null!";
+        }
         return;
     }
 
@@ -116,7 +118,7 @@ void NowPlayingWorker::initialize() {
     m_addTimestamp = m_pConfig->getValue(kConfigKeyNowPlayingAddTimestamp, kDefaultAddTimestamp);
     m_archive = m_pConfig->getValue(kConfigKeyNowPlayingArchive, kDefaultArchive);
 
-    if (debugNowPlaing) {
+    if (debugNowPlaying) {
         qDebug() << "[NowPlayingWorker] Initialized with enabled:" << m_nowPlayingEnabled
                  << "appendMode:" << m_appendMode << "pollInterval:" << m_pollIntervalMs;
     }
@@ -124,7 +126,7 @@ void NowPlayingWorker::initialize() {
     // Check if NowPlaying.txt exists from previous session (crash or normal)
     QFile existingFile(m_nowPlayingFilePath);
     if (existingFile.exists() && existingFile.size() > 0) {
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlayingWorker] Found existing NowPlaying.txt with content";
         }
 
@@ -134,29 +136,35 @@ void NowPlayingWorker::initialize() {
         const QString archivePath = m_archiveFolderPath + "/" + expectedArchiveName;
 
         if (QFile::exists(archivePath)) {
-            qDebug() << "[NowPlayingWorker] Archive already exists:" << expectedArchiveName;
+            if (debugNowPlaying) {
+                qDebug() << "[NowPlayingWorker] Archive already exists:" << expectedArchiveName;
+            }
             if (existingFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
                 existingFile.resize(0);
                 existingFile.close();
-                if (debugNowPlaing) {
+                if (debugNowPlaying) {
                     qDebug() << "[NowPlayingWorker] Cleared existing "
                                 "NowPlaying.txt (already archived)";
                 }
             }
         } else {
-            if (debugNowPlaing) {
+            if (debugNowPlaying) {
                 qDebug() << "[NowPlayingWorker] Archive not found, archiving now";
             }
             ensureArchiveFolderExists();
             if (existingFile.copy(archivePath)) {
-                qDebug() << "[NowPlayingWorker] Archived previous session to:" << archivePath;
+                if (debugNowPlaying) {
+                    qDebug() << "[NowPlayingWorker] Archived previous session to:" << archivePath;
+                }
                 if (existingFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
                     existingFile.resize(0);
                     existingFile.close();
-                    qDebug() << "[NowPlayingWorker] Cleared NowPlaying.txt after archive";
+                    if (debugNowPlaying) {
+                        qDebug() << "[NowPlayingWorker] Cleared NowPlaying.txt after archive";
+                    }
                 }
             } else {
-                if (debugNowPlaing) {
+                if (debugNowPlaying) {
                     qDebug() << "[NowPlayingWorker] Failed to archive previous session";
                 }
             }
@@ -166,7 +174,7 @@ void NowPlayingWorker::initialize() {
     if (m_nowPlayingEnabled) {
         writeSessionHeader();
         m_sessionArchived = false;
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlayingWorker] Started new session";
         }
     }
@@ -227,7 +235,7 @@ void NowPlayingWorker::shutdown() {
             if (!QFile::exists(archivePath)) {
                 ensureArchiveFolderExists();
                 if (currentFile.copy(archivePath)) {
-                    if (debugNowPlaing) {
+                    if (debugNowPlaying) {
                         qDebug() << "[NowPlayingWorker] Archived session to:" << archivePath;
                     }
                     m_sessionArchived = true;
@@ -303,11 +311,11 @@ void NowPlayingWorker::DeckState::calculateEffectiveVolume(double crossfaderValu
 void NowPlayingWorker::ensureArchiveFolderExists() {
     QDir dir(m_archiveFolderPath);
     if (!dir.exists() && !dir.mkpath(".")) {
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlaying] Failed to create archive folder:" << m_archiveFolderPath;
         }
     } else {
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlaying] Failed to create archive folder:" << m_archiveFolderPath;
         }
     }
@@ -320,14 +328,14 @@ void NowPlayingWorker::archiveCurrentSession() {
 
     QFile currentFile(m_nowPlayingFilePath);
     if (!currentFile.exists()) {
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlayingWorker] No file to archive";
         }
         return;
     }
 
     if (currentFile.size() == 0) {
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlayingWorker] File is empty, nothing to archive";
         }
         return;
@@ -342,7 +350,7 @@ void NowPlayingWorker::archiveCurrentSession() {
     // Check if this session was already archived
     // = checking if archived file with in names filetimpestamp of original
     if (QFile::exists(archivePath)) {
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlayingWorker] Session already archived:" << archivePath;
         }
         m_sessionArchived = true;
@@ -354,7 +362,7 @@ void NowPlayingWorker::archiveCurrentSession() {
     QStringList existingFiles = archiveDir.entryList(QDir::Files);
     for (const QString& existingFile : std::as_const(existingFiles)) {
         if (existingFile.contains(timestamp)) {
-            if (debugNowPlaing) {
+            if (debugNowPlaying) {
                 qDebug() << "[NowPlayingWorker] Session already archived as:" << existingFile;
             }
             m_sessionArchived = true;
@@ -367,12 +375,12 @@ void NowPlayingWorker::archiveCurrentSession() {
         QFile archivedFile(archivePath);
         archivedFile.setPermissions(QFile::ReadOwner | QFile::WriteOwner |
                 QFile::ReadGroup | QFile::ReadOther);
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlayingWorker] Archived session to:" << archivePath;
         }
         m_sessionArchived = true;
     } else {
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlayingWorker] Failed to archive session";
         }
     }
@@ -397,7 +405,7 @@ void NowPlayingWorker::slotTrackChanged(
 }
 
 void NowPlayingWorker::slotPollNowPlaying() {
-    if (debugNowPlaing) {
+    if (debugNowPlaying) {
         qDebug() << "[NowPlayingWorker] Polling...";
     }
 
@@ -414,12 +422,12 @@ void NowPlayingWorker::slotPollNowPlaying() {
     if (newEnabled != m_nowPlayingEnabled) {
         m_nowPlayingEnabled = newEnabled;
         if (m_nowPlayingEnabled) {
-            if (debugNowPlaing) {
+            if (debugNowPlaying) {
                 qDebug() << "[NowPlaying] File writing enabled - writing session header";
             }
             writeSessionHeader();
         } else {
-            if (debugNowPlaing) {
+            if (debugNowPlaying) {
                 qDebug() << "[NowPlaying] File writing disabled - archiving and clearing";
             }
             if (m_appendMode && m_archive) {
@@ -437,7 +445,7 @@ void NowPlayingWorker::slotPollNowPlaying() {
 
     if (newAppendMode != m_appendMode) {
         m_appendMode = newAppendMode;
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlaying] AppendMode changed to:" << m_appendMode;
         }
         if (m_nowPlayingEnabled) {
@@ -456,7 +464,9 @@ void NowPlayingWorker::slotPollNowPlaying() {
         if (m_pollTimer) {
             m_pollTimer->setInterval(m_pollIntervalMs);
         }
-        qDebug() << "[NowPlaying] Poll interval changed to:" << m_pollIntervalMs;
+        if (debugNowPlaying) {
+            qDebug() << "[NowPlaying] Poll interval changed to:" << m_pollIntervalMs;
+        }
     }
 
     const double crossfaderValue = m_pMasterCrossfaderProxy ? m_pMasterCrossfaderProxy->get() : 0.0;
@@ -559,7 +569,7 @@ void NowPlayingWorker::writeNowPlayingFile(const QString& content) {
 
         file.close();
         lastContent = content;
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlaying] File written:" << content;
         }
     }
@@ -575,7 +585,7 @@ void NowPlayingWorker::writeSessionHeader() {
         file.close();
         file.setPermissions(QFile::ReadOwner | QFile::WriteOwner |
                 QFile::ReadGroup | QFile::ReadOther);
-        if (debugNowPlaing) {
+        if (debugNowPlaying) {
             qDebug() << "[NowPlaying] Session header written";
         }
     }
