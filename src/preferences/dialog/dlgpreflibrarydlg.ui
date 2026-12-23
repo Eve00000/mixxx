@@ -585,6 +585,25 @@
                 </property>
               </widget>
             </item>
+
+            <item row="2" column="0">
+              <widget class="QLabel" name="label_samplersLoadingTimeout">
+                <property name="text">
+                  <string>Loading samplers timeout:</string>
+                </property>
+                <property name="alignment">
+                  <set>Qt::AlignLeft|Qt::AlignVCenter</set>
+                </property>
+              </widget>
+            </item>
+            <item row="2" column="1" colspan="2">
+              <widget class="QSpinBox" name="spinBox_samplers_loading_timeout">
+                <property name="suffix">
+                  <string> ms</string>
+                </property>
+              </widget>
+            </item>
+
           </layout>
         </widget>
       </item>

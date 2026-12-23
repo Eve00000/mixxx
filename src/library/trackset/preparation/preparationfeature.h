@@ -52,6 +52,7 @@ class PreparationFeature : public BasePlaylistFeature {
     void slotPlaylistContentOrLockChanged(const QSet<int>& playlistIds) override;
     void slotPlaylistTableRenamed(int playlistId, const QString& newName) override;
     void slotDeleteAllUnlockedChildPlaylists();
+    void slotSetSamplerLoadingOnStartup(const QString& event);
 
   private:
     void deleteAllUnlockedPlaylistsWithFewerTracks();
@@ -75,4 +76,6 @@ class PreparationFeature : public BasePlaylistFeature {
     int m_pendingPlaylistId;
     QString m_pendingPlaylistName;
     TrackId m_lastPreparationTrackAddedId;
+
+    bool m_samplerLoadingOnStartup;
 };

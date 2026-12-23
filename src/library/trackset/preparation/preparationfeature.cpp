@@ -15,6 +15,7 @@
 #include "library/trackcollectionmanager.h"
 #include "library/treeitem.h"
 #include "mixer/playerinfo.h"
+#include "mixer/playermanager.h"
 #include "moc_preparationfeature.cpp"
 #include "sources/soundsourceproxy.h"
 #include "track/track.h"
@@ -51,7 +52,8 @@ PreparationFeature::PreparationFeature(
           m_pLibrary(pLibrary),
           m_pConfig(pConfig),
           m_pendingPlaylistId(kInvalidPlaylistId),
-          m_lastPreparationTrackAddedId(TrackId()) {
+          m_lastPreparationTrackAddedId(TrackId()),
+          m_samplerLoadingOnStartup(false) {
     // remove unneeded entries
     deleteAllUnlockedPlaylistsWithFewerTracks();
 
@@ -119,6 +121,17 @@ PreparationFeature::PreparationFeature(
             &PreparationFeature::slotDeleteAllUnlockedChildPlaylists);
 
     slotGetPlaylist();
+
+    PlayerManager* playerManager = PlayerManager::instance();
+    if (playerManager) {
+        if (sDebug) {
+            qDebug() << "[PreparationFeature] -> playerManager: " << playerManager;
+        }
+        connect(playerManager,
+                &PlayerManager::loadingSamplersOnStartup,
+                this,
+                &PreparationFeature::slotSetSamplerLoadingOnStartup);
+    }
 }
 
 PreparationFeature::~PreparationFeature() {
@@ -138,6 +151,23 @@ void PreparationFeature::bindLibraryWidget(
             this,
             &PreparationFeature::slotAddLoadedTrackToPreparation);
     m_pLibraryWidget = QPointer(pLibraryWidget);
+}
+
+void PreparationFeature::slotSetSamplerLoadingOnStartup(const QString& event) {
+    /*m_samplerLoadingOnStartup = event == "Startup";*/
+    if (event == "Startup") {
+        m_samplerLoadingOnStartup = true;
+    } else if (event == "Finished") {
+        m_samplerLoadingOnStartup = false;
+    } else {
+        if (sDebug) {
+            qDebug() << "[PreparationFeature] -> m_samplerLoadingOnStartup: no event passed";
+        }
+    }
+    if (sDebug) {
+        qDebug() << "[PreparationFeature] -> m_samplerLoadingOnStartup: "
+                 << m_samplerLoadingOnStartup;
+    }
 }
 
 void PreparationFeature::deleteAllUnlockedPlaylistsWithFewerTracks() {
@@ -171,7 +201,9 @@ void PreparationFeature::slotDeletePlaylist() {
 
 bool PreparationFeature::dropAcceptChild(
         const QModelIndex& index, const QList<QUrl>& urls, QObject* pSource) {
-    qDebug() << "[PreparationFeature] -> dropAcceptChild triggered";
+    if (sDebug) {
+        qDebug() << "[PreparationFeature] -> dropAcceptChild triggered";
+    }
     int playlistId = playlistIdFromIndex(index);
     VERIFY_OR_DEBUG_ASSERT(playlistId >= 0) {
         return false;
@@ -523,10 +555,12 @@ void PreparationFeature::slotGetPlaylist() {
     preparation_name_format = preparation_name + " #%1";
     int i = 1;
 
-    qDebug() << "[PreparationFeature] -> [Library] "
-                "PreparationListsEachSessionANewList"
-             << m_pConfig->getValue<bool>(ConfigKey(
-                        "[Library]", "PreparationListsEachSessionANewList"));
+    if (sDebug) {
+        qDebug() << "[PreparationFeature] -> [Library] "
+                    "PreparationListsEachSessionANewList"
+                 << m_pConfig->getValue<bool>(ConfigKey(
+                            "[Library]", "PreparationListsEachSessionANewList"));
+    }
     if (m_pConfig->getValue<bool>(ConfigKey("[Library]", "PreparationListsEachSessionANewList"))) {
         // calculate name of the todays preparationlist
         while (m_playlistDao.getPlaylistIdFromName(preparation_name) != kInvalidPlaylistId) {
@@ -627,12 +661,15 @@ void PreparationFeature::slotGetPlaylist() {
 
 void PreparationFeature::onPreparationWindowReady() {
     if (m_pendingPlaylistId != kInvalidPlaylistId) {
-        qDebug() << "[PreparationFeature] -> Delayed emitting the new "
-                    "Preparationlist to Prepwin when the widget (skin) is "
-                    "ready.";
-        qDebug() << "[PreparationFeature] -> Newest PreparationList Id: " << m_pendingPlaylistId;
-        qDebug() << "[PreparationFeature] -> Newest PreparationList Name: "
-                 << m_pendingPlaylistName;
+        if (sDebug) {
+            qDebug() << "[PreparationFeature] -> Delayed emitting the new "
+                        "Preparationlist to Prepwin when the widget (skin) is "
+                        "ready.";
+            qDebug() << "[PreparationFeature] -> Newest PreparationList Id: "
+                     << m_pendingPlaylistId;
+            qDebug() << "[PreparationFeature] -> Newest PreparationList Name: "
+                     << m_pendingPlaylistName;
+        }
 
         m_pPlaylistTableModel->selectPlaylist(m_pendingPlaylistId);
         emit showTrackModelInPreparationWindow(m_pPlaylistTableModel);
@@ -698,9 +735,11 @@ void PreparationFeature::slotJoinWithPrevious() {
         // Change current preparationlist
         m_currentPlaylistId = previousPlaylistId;
     }
-    qDebug() << "[PreparationFeature] -> slotJoinWithPrevious() current:"
-             << clickedPlaylistId
-             << " previous:" << previousPlaylistId;
+    if (sDebug) {
+        qDebug() << "[PreparationFeature] -> slotJoinWithPrevious() current:"
+                 << clickedPlaylistId
+                 << " previous:" << previousPlaylistId;
+    }
     if (m_playlistDao.copyPlaylistTracks(clickedPlaylistId, previousPlaylistId)) {
         m_playlistDao.deletePlaylist(clickedPlaylistId);
     }
@@ -872,6 +911,18 @@ void PreparationFeature::slotAddLoadedTrackToPreparation(const QString& group,
             qDebug() << "PreparationFeature: Skipping, same as last added track";
         }
         return;
+    }
+    if (sDebug) {
+        qDebug() << "[PreparationFeature] -> m_samplerLoadingOnStartup "
+                 << m_samplerLoadingOnStartup;
+    }
+    if (!m_pConfig->getValue<bool>(ConfigKey("[Library]", "PreparationListsEachSessionANewList"))) {
+        if (m_samplerLoadingOnStartup) {
+            if (sDebug) {
+                qDebug() << "PreparationFeature: Skipping, samplersloading on startup";
+            }
+            return;
+        }
     }
 
     if (m_pConfig->getValue(ConfigKey("[Library]", "PreparationListsAddAllLoadedTracks"), true)) {

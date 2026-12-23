@@ -416,7 +416,18 @@ void PlayerManager::addDeckInner() {
 }
 
 void PlayerManager::loadSamplers() {
-    m_pSamplerBank->loadSamplerBankFromPath(getDefaultSamplerPath(m_pConfig));
+    emit loadingSamplersOnStartup(QStringLiteral("Startup"));
+    // qDebug() << "[PlayerManager] -> loadingSamplersOnStartup --- STARTUP";
+    const bool loaded = m_pSamplerBank->loadSamplerBankFromPath(getDefaultSamplerPath(m_pConfig));
+    const auto samplersLoadingTimeoutMillis =
+            m_pConfig->getValue<int>(
+                    ConfigKey("[Library]", "SamplersLoadingTimeoutMillis"), 30000);
+    if (loaded) {
+        QTimer::singleShot(samplersLoadingTimeoutMillis, this, [this]() {
+            emit loadingSamplersOnStartup(QStringLiteral("Finished"));
+        });
+    }
+    // qDebug() << "[PlayerManager] -> loadingSamplersOnStartup --- FINISHED";
 }
 
 void PlayerManager::addSampler() {

@@ -58,6 +58,11 @@ const ConfigKey mixxx::library::prefs::kSearchDebouncingTimeoutMillisConfigKey =
                 mixxx::library::prefs::kConfigGroup,
                 QStringLiteral("SearchDebouncingTimeoutMillis")};
 
+const ConfigKey mixxx::library::prefs::kSamplersLoadingTimeoutMillisConfigKey =
+        ConfigKey{
+                mixxx::library::prefs::kConfigGroup,
+                QStringLiteral("SamplersLoadingTimeoutMillis")};
+
 const ConfigKey mixxx::library::prefs::kSearchBpmFuzzyRangeConfigKey =
         ConfigKey{
                 mixxx::library::prefs::kConfigGroup,

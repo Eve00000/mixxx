@@ -263,6 +263,8 @@ class PlayerManager : public PlayerManagerInterface {
     void trackAnalyzerProgress(TrackId trackId, AnalyzerProgress analyzerProgress);
     void trackAnalyzerIdle();
 
+    void loadingSamplersOnStartup(const QString& event);
+
   private:
     TrackPointer lookupTrack(QString location);
     // Must hold m_mutex before calling this method. Internal method that

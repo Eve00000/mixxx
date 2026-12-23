@@ -88,6 +88,13 @@ DlgPrefLibrary::DlgPrefLibrary(
             this,
             &DlgPrefLibrary::slotSearchDebouncingTimeoutMillisChanged);
 
+    spinBox_samplers_loading_timeout->setMinimum(5000);
+    spinBox_samplers_loading_timeout->setMaximum(120000);
+    connect(spinBox_samplers_loading_timeout,
+            QOverload<int>::of(&QSpinBox::valueChanged),
+            this,
+            &DlgPrefLibrary::slotSamplersLoadingTimeoutMillisChanged);
+
 #ifdef Q_OS_IOS
     checkBox_edit_metadata_selected_clicked->setEnabled(false);
 #endif
@@ -284,6 +291,7 @@ void DlgPrefLibrary::slotResetToDefaults() {
     setLibraryFont(QApplication::font());
     spinBox_search_debouncing_timeout->setValue(
             WSearchLineEdit::kDefaultDebouncingTimeoutMillis);
+    spinBox_samplers_loading_timeout->setValue(5000);
     checkBox_enable_search_completions->setChecked(
             WSearchLineEdit::kCompletionsEnabledDefault);
     checkBox_enable_search_history_shortcuts->setChecked(
@@ -542,6 +550,11 @@ void DlgPrefLibrary::slotUpdate() {
                     kSearchDebouncingTimeoutMillisConfigKey,
                     WSearchLineEdit::kDefaultDebouncingTimeoutMillis);
     spinBox_search_debouncing_timeout->setValue(searchDebouncingTimeoutMillis);
+
+    const auto samplersLoadingTimeoutMillis =
+            m_pConfig->getValue<int>(
+                    ConfigKey("[Library]", "SamplersLoadingTimeoutMillis"), 5000);
+    spinBox_samplers_loading_timeout->setValue(samplersLoadingTimeoutMillis);
 
     const auto searchBpmFuzzyRange =
             m_pConfig->getValue(
@@ -931,6 +944,12 @@ void DlgPrefLibrary::slotSearchDebouncingTimeoutMillisChanged(int searchDebounci
             kSearchDebouncingTimeoutMillisConfigKey,
             searchDebouncingTimeoutMillis);
     WSearchLineEdit::setDebouncingTimeoutMillis(searchDebouncingTimeoutMillis);
+}
+
+void DlgPrefLibrary::slotSamplersLoadingTimeoutMillisChanged(int samplersLoadingTimeoutMillis) {
+    m_pConfig->setValue(
+            kSamplersLoadingTimeoutMillisConfigKey,
+            samplersLoadingTimeoutMillis);
 }
 
 void DlgPrefLibrary::slotBpmRangeSelected(int index) {
