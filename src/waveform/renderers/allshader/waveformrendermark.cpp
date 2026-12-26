@@ -7,7 +7,6 @@
 
 #include "engine/engine.h"
 #include "moc_waveformrendermark.cpp"
-#include "qglobal.h"
 #include "rendergraph/context.h"
 #include "rendergraph/geometry.h"
 #include "rendergraph/geometrynode.h"
@@ -65,8 +64,13 @@ class WaveformMarkNode : public rendergraph::GeometryNode {
             float boxBreadth,
             float yOffset,
             int labelBoxIdx,
-            qreal devicePixelRatio) {
+            float devicePixelRatio) {
 #ifdef MIXXX_DEBUG_ASSERTIONS_ENABLED
+        // const float epsilon = 1e-6f;
+        // auto roundToPixel = createFunctionRoundToPixel(devicePixelRatio);
+        // DEBUG_ASSERT(std::abs(x - roundToPixel(x)) < epsilon);
+        // DEBUG_ASSERT(std::abs(yOffset - roundToPixel(yOffset)) < epsilon);
+
         // x and yOffset were already rounded to a pixel by the caller, so
         // rounding them again must not change them, apart from float rounding
         // noise (especially with /fp:fast). The noise grows with the value.
@@ -75,31 +79,29 @@ class WaveformMarkNode : public rendergraph::GeometryNode {
         DEBUG_ASSERT(std::abs(x - roundToPixel(x)) <= epsilon * std::abs(x));
         DEBUG_ASSERT(std::abs(yOffset - roundToPixel(yOffset)) <= epsilon * std::abs(yOffset));
 #endif
-        const float logicalTextureWidth = m_textureWidth / static_cast<float>(devicePixelRatio);
-        const float logicalTextureHeight = m_textureHeight / static_cast<float>(devicePixelRatio);
         const int numVerticesPerRectangle = 6;
         geometry().allocate(numVerticesPerRectangle * numBoxes);
         TexturedVertexUpdater vertexUpdater{
                 geometry().vertexDataAs<Geometry::TexturedPoint2D>()};
         // End mark images have the line centered, see WaveformMark::performImageGeneration
         const float linePosition = m_isEndMark
-                ? m_textureWidth / static_cast<float>(devicePixelRatio) / 2.f
+                ? m_textureWidth / devicePixelRatio / 2.f
                 : m_pOwner->m_linePosition;
-        const float u1 = (linePosition - 1.5f) / logicalTextureWidth;
-        const float u2 = (linePosition + 1.5f) / logicalTextureWidth;
+        const float u1 = (linePosition - 1.5f) / (m_textureWidth / devicePixelRatio);
+        const float u2 = (linePosition + 1.5f) / (m_textureWidth / devicePixelRatio);
         const float vLine = (labelBoxIdx == 0) ? 0.9f : 0.1f;
         for (int boxIdx = 0; boxIdx < numBoxes; ++boxIdx) {
             const float y = boxIdx * boxBreadth + yOffset;
             if (boxIdx == labelBoxIdx) {
-                vertexUpdater.addRectangle(
-                        {x, y},
-                        {x + logicalTextureWidth, y + logicalTextureHeight},
+                vertexUpdater.addRectangle({x, y},
+                        {x + m_textureWidth / devicePixelRatio,
+                                y + m_textureHeight / devicePixelRatio},
                         {0.f, 0.f},
                         {1.f, 1.f});
             } else {
                 const float lineX = x + linePosition;
                 vertexUpdater.addRectangle({lineX - 1.5f, y},
-                        {lineX + 1.5f, y + logicalTextureHeight},
+                        {lineX + 1.5f, y + m_textureHeight / devicePixelRatio},
                         {u1, vLine},
                         {u2, vLine});
             }
@@ -139,7 +141,7 @@ class WaveformMarkNodeGraphics : public WaveformMark::Graphics {
             float boxBreadth,
             float yOffset,
             int labelBoxIdx,
-            qreal devicePixelRatio) {
+            float devicePixelRatio) {
         waveformMarkNode()->update(x, numBoxes, boxBreadth, yOffset, labelBoxIdx, devicePixelRatio);
     }
     float textureWidth() const {
@@ -205,10 +207,11 @@ allshader::WaveformRenderMark::WaveformRenderMark(
           m_nextBeatPosition(0.0),
           m_isSlipRenderer(type == ::WaveformRendererAbstract::Slip),
           m_playPosHeight(0.f),
-          m_playPosDevicePixelRatio(0.0),
+          m_playPosDevicePixelRatio(0.f),
           m_untilMarkShowBeats{false},
           m_untilMarkShowTime(false),
           m_untilMarkAlign(Qt::AlignVCenter),
+          m_untilMarkHorizAlign(2),
           m_untilMarkTextSize(0),
           m_untilMarkTextHeightLimit(0.0),
           m_defaultNextMarkPosition(kDefaultNextMarkPosition) {
@@ -251,6 +254,10 @@ allshader::WaveformRenderMark::WaveformRenderMark(
             this,
             &WaveformRenderMark::setUntilMarkAlign);
     connect(pWaveformWidgetFactory,
+            &WaveformWidgetFactory::untilMarkHorizAlignChanged,
+            this,
+            &WaveformRenderMark::setUntilMarkHorizAlign);
+    connect(pWaveformWidgetFactory,
             &WaveformWidgetFactory::untilMarkTextPointSizeChanged,
             this,
             &WaveformRenderMark::setUntilMarkTextSize);
@@ -272,6 +279,7 @@ void allshader::WaveformRenderMark::setup(const QDomNode& node, const SkinContex
     m_untilMarkShowBeats = pWaveformWidgetFactory->getUntilMarkShowBeats();
     m_untilMarkShowTime = pWaveformWidgetFactory->getUntilMarkShowTime();
     m_untilMarkAlign = pWaveformWidgetFactory->getUntilMarkAlign();
+    m_untilMarkHorizAlign = pWaveformWidgetFactory->getUntilMarkHorizAlign();
 
     m_untilMarkTextSize =
             pWaveformWidgetFactory->getUntilMarkTextPointSize();
@@ -362,15 +370,11 @@ void allshader::WaveformRenderMark::update() {
                                          : ::WaveformRendererAbstract::Play;
     bool slipActive = m_pWaveformRenderer->isSlipActive();
 
-#ifdef __STEM__
     const TrackPointer trackInfo = m_pWaveformRenderer->getTrackInfo();
     const bool isStemTrack = trackInfo && trackInfo->hasStem() &&
             trackInfo->getWaveform() && trackInfo->getWaveform()->hasStem();
     const bool splitStemTracks = isStemTrack &&
             WaveformWidgetFactory::instance()->isStemSplitTracks();
-#else
-    constexpr bool splitStemTracks = false;
-#endif
 
     const float breadth = m_pWaveformRenderer->getBreadth();
     const int numBoxes = (splitStemTracks && slipActive) ? mixxx::kMaxSupportedStems : 1;
@@ -381,11 +385,12 @@ void allshader::WaveformRenderMark::update() {
             : 0.f;
     const int labelBoxIdx = m_isSlipRenderer ? 0 : numBoxes - 1;
 
-    const qreal devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    // const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    const float devicePixelRatio = static_cast<float>(m_pWaveformRenderer->getDevicePixelRatio());
+
     QList<WaveformWidgetRenderer::WaveformMarkOnScreen> marksOnScreen;
 
     auto roundToPixel = createFunctionRoundToPixel(devicePixelRatio);
-    auto roundToFloatPixel = createFunctionRoundToPixel(static_cast<float>(devicePixelRatio));
 
     for (const auto& pMark : std::as_const(m_marks)) {
         pMark->setBreadth(markBreadth);
@@ -436,8 +441,7 @@ void allshader::WaveformRenderMark::update() {
         }
         const double sampleEndPosition = pMark->getSampleEndPosition();
 
-        const float markWidth = pMarkNodeGraphics->textureWidth() /
-                static_cast<float>(devicePixelRatio);
+        const float markWidth = pMarkNodeGraphics->textureWidth() / devicePixelRatio;
         const float drawOffset = currentMarkPos + pMark->getOffset();
 
         bool visible = false;
@@ -445,10 +449,10 @@ void allshader::WaveformRenderMark::update() {
         if (drawOffset > -markWidth &&
                 drawOffset < m_pWaveformRenderer->getLength()) {
             pMarkNodeGraphics->update(
-                    roundToFloatPixel(drawOffset),
+                    roundToPixel(drawOffset),
                     numBoxes,
                     boxBreadth,
-                    roundToFloatPixel(yOffset),
+                    roundToPixel(yOffset),
                     labelBoxIdx,
                     devicePixelRatio);
 
@@ -482,15 +486,15 @@ void allshader::WaveformRenderMark::update() {
                                             roundToPixel(markBreadth))),
                             numBoxes,
                             boxBreadth,
-                            roundToFloatPixel(yOffset),
+                            roundToPixel(yOffset),
                             color);
                     pRangeChild = static_cast<GeometryNode*>(pRangeChild->nextSibling());
                 } else {
                     pMarkEndNodeGraphics->update(
-                            roundToFloatPixel(currentMarkEndPos - markWidth / 2.f),
+                            roundToPixel(currentMarkEndPos - markWidth / 2.f),
                             numBoxes,
                             boxBreadth,
-                            roundToFloatPixel(yOffset),
+                            roundToPixel(yOffset),
                             labelBoxIdx,
                             devicePixelRatio);
                     pMarkEndNodeGraphics->setAlpha(static_cast<float>(pMark->opacity()));
@@ -528,7 +532,7 @@ void allshader::WaveformRenderMark::update() {
     const float playMarkerPos = static_cast<float>(m_pWaveformRenderer->getPlayMarkerPosition() *
             m_pWaveformRenderer->getLength());
     if (m_lastPlayMarkerPos != playMarkerPos) {
-        const float drawOffset = roundToFloatPixel(playMarkerPos + kPlayPosOffset);
+        const float drawOffset = roundToPixel(playMarkerPos + kPlayPosOffset);
         TexturedVertexUpdater vertexUpdater{
                 m_pPlayPosNode->geometry()
                         .vertexDataAs<Geometry::TexturedPoint2D>()};
@@ -542,7 +546,7 @@ void allshader::WaveformRenderMark::update() {
 
     if (hasWaveform && (m_untilMarkShowBeats || m_untilMarkShowTime)) {
         updateUntilMark(playPosition, nextMarkPosition);
-        updateDigitsNodeForUntilMark(roundToFloatPixel(playMarkerPos + 20.f));
+        updateDigitsNodeForUntilMark(roundToPixel(playMarkerPos + 20.f));
     } else {
         m_pDigitsRenderNode->clear();
     }
@@ -552,6 +556,55 @@ void allshader::WaveformRenderMark::setDefaultNextMarkPosition(double nextMarkPo
     m_defaultNextMarkPosition = nextMarkPosition >= 0 ? nextMarkPosition : kDefaultNextMarkPosition;
 }
 
+// void allshader::WaveformRenderMark::updateDigitsNodeForUntilMark(float x) {
+//     const auto untilMarkMaxHeightForText = getMaxHeightForText(m_untilMarkTextHeightLimit);
+//
+//     m_pDigitsRenderNode->updateTexture(m_pWaveformRenderer->getContext(),
+//             m_untilMarkTextSize,
+//             untilMarkMaxHeightForText,
+//             m_pWaveformRenderer->getDevicePixelRatio());
+//
+//     const QString beatsUntilMark =
+//             m_untilMarkShowBeats && m_beatsUntilMark > 0
+//             ? QString::number(m_beatsUntilMark)
+//             : QString{};
+//     const QString timeUntilMark =
+//             m_untilMarkShowTime && m_timeUntilMark > 0.0
+//             ? timeSecToString(m_timeUntilMark)
+//             : QString{};
+//     if (beatsUntilMark.isEmpty() && timeUntilMark.isEmpty()) {
+//         m_pDigitsRenderNode->clear();
+//         return;
+//     }
+//     const float ch = m_pDigitsRenderNode->height();
+//
+//     float y = m_untilMarkAlign == Qt::AlignTop ? 0.f
+//             : m_untilMarkAlign == Qt::AlignBottom
+//             ? m_pWaveformRenderer->getBreadth() - ch
+//             : m_pWaveformRenderer->getBreadth() / 2.f;
+//
+//     bool multiLine = m_untilMarkShowBeats && m_untilMarkShowTime &&
+//             ch * 2.f < untilMarkMaxHeightForText;
+//
+//     if (multiLine) {
+//         if (m_untilMarkAlign != Qt::AlignTop) {
+//             y -= ch;
+//         }
+//     } else {
+//         if (m_untilMarkAlign != Qt::AlignTop && m_untilMarkAlign != Qt::AlignBottom) {
+//             // center
+//             y -= ch / 2.f;
+//         }
+//     }
+//
+//     m_pDigitsRenderNode->update(
+//             x,
+//             y,
+//             multiLine,
+//             beatsUntilMark,
+//             timeUntilMark);
+// }
+
 void allshader::WaveformRenderMark::updateDigitsNodeForUntilMark(float x) {
     const auto untilMarkMaxHeightForText = getMaxHeightForText(m_untilMarkTextHeightLimit);
 
@@ -560,45 +613,82 @@ void allshader::WaveformRenderMark::updateDigitsNodeForUntilMark(float x) {
             untilMarkMaxHeightForText,
             m_pWaveformRenderer->getDevicePixelRatio());
 
-    const QString beatsUntilMark =
-            m_untilMarkShowBeats && m_beatsUntilMark > 0
-            ? QString::number(m_beatsUntilMark)
-            : QString{};
-    const QString timeUntilMark =
-            m_untilMarkShowTime && m_timeUntilMark > 0.0
-            ? timeSecToString(m_timeUntilMark)
-            : QString{};
-    if (beatsUntilMark.isEmpty() && timeUntilMark.isEmpty()) {
+    if (m_timeUntilMark == 0.0) {
         m_pDigitsRenderNode->clear();
         return;
     }
-    const float ch = m_pDigitsRenderNode->height();
+
+    QString beatsText = m_untilMarkShowBeats ? QString::number(m_beatsUntilMark) : QString{};
+    QString timeText = m_untilMarkShowTime ? timeSecToString(m_timeUntilMark) : QString{};
+
+    const float charHeight = m_pDigitsRenderNode->height();
+    bool multiLine = m_untilMarkShowBeats && m_untilMarkShowTime &&
+            charHeight * 2.f < untilMarkMaxHeightForText;
+
+    const float charWidth = charHeight * 0.65f;
+    float textWidth = 0.0f;
+
+    if (multiLine) {
+        int maxLen = std::max(beatsText.length(), timeText.length());
+        textWidth = maxLen * charWidth;
+    } else {
+        QString combinedText;
+        if (m_untilMarkShowBeats && m_untilMarkShowTime) {
+            combinedText = beatsText + " / " + timeText;
+        } else if (m_untilMarkShowBeats) {
+            combinedText = beatsText;
+        } else {
+            combinedText = timeText;
+        }
+        textWidth = combinedText.length() * charWidth;
+    }
+
+    const float waveformLength = m_pWaveformRenderer->getLength();
+    float xPos = x;
+
+    switch (m_untilMarkHorizAlign) {
+    // Left of Waveform
+    case 0:
+        xPos = 0.0f;
+        break;
+    // Left of Playmarker
+    case 1:
+        xPos = x - textWidth + (charWidth * 0.5f);
+        xPos = x - textWidth + (charWidth * 0.3f);
+        break;
+    // Right of Playmarker default
+    case 2:
+        xPos = x;
+        break;
+    }
+
+    if (xPos < 0.0f) {
+        xPos = 0.0f;
+    } else if (xPos + textWidth > waveformLength) {
+        xPos = waveformLength - textWidth;
+    }
 
     float y = m_untilMarkAlign == Qt::AlignTop ? 0.f
             : m_untilMarkAlign == Qt::AlignBottom
-            ? m_pWaveformRenderer->getBreadth() - ch
+            ? m_pWaveformRenderer->getBreadth() - charHeight
             : m_pWaveformRenderer->getBreadth() / 2.f;
-
-    bool multiLine = m_untilMarkShowBeats && m_untilMarkShowTime &&
-            ch * 2.f < untilMarkMaxHeightForText;
 
     if (multiLine) {
         if (m_untilMarkAlign != Qt::AlignTop) {
-            y -= ch;
+            y -= charHeight;
         }
     } else {
         if (m_untilMarkAlign != Qt::AlignTop && m_untilMarkAlign != Qt::AlignBottom) {
-            // center
-            y -= ch / 2.f;
+            y -= charHeight / 2.f;
         }
     }
 
     m_pDigitsRenderNode->update(
-            x,
+            xPos,
             y,
             multiLine,
-            beatsUntilMark,
-            timeUntilMark);
+            beatsText,
+            timeText);
 }
 
 // Generate the texture used to draw the play position marker.
@@ -609,7 +699,8 @@ void allshader::WaveformRenderMark::updatePlayPosMarkTexture(rendergraph::Contex
     float imgHeight;
 
     const float height = m_pWaveformRenderer->getBreadth();
-    const qreal devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    // const float devicePixelRatio = m_pWaveformRenderer->getDevicePixelRatio();
+    const float devicePixelRatio = static_cast<float>(m_pWaveformRenderer->getDevicePixelRatio());
 
     if (!m_playPosColorsDirty && height == m_playPosHeight &&
             devicePixelRatio == m_playPosDevicePixelRatio) {

@@ -147,14 +147,109 @@ DlgPrefWaveform::DlgPrefWaveform(
         m_pOverviewMinuteMarkersControl->setReadOnly();
     }
 
+    // Add BPM & Key waverform & overview ControlObjects
+    m_pShowBpmCurve = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_bpm_curve")));
+    m_pShowBpmCurve->setReadOnly();
+    m_pShowBpmMarkers = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_bpm_labels")));
+    m_pShowBpmMarkers->setReadOnly();
+    m_pShowBpmLabels = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_bpm_markers")));
+    m_pShowBpmLabels->setReadOnly();
+    m_pShowKeyMarkers = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_key_markers")));
+    m_pShowKeyMarkers->setReadOnly();
+    m_pShowKeyLabels = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_key_labels")));
+    m_pShowKeyLabels->setReadOnly();
+    m_pShowLancelotWheel = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_lancelot_wheel")));
+    m_pShowLancelotWheel->setReadOnly();
+
+    m_pOverviewShowBpmCurve = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("overview_show_bpm_curve")));
+    m_pOverviewShowBpmCurve->setReadOnly();
+
+    m_pOverviewShowBpmMarkers = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("overview_show_bpm_markers")));
+    m_pOverviewShowBpmMarkers->setReadOnly();
+
+    m_pOverviewShowKeyMarkers = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("overview_show_key_markers")));
+    m_pOverviewShowKeyMarkers->setReadOnly();
+
+    // Track Info
+    m_pShowTrackInfo = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info")));
+    // m_pShowTrackInfo->setReadOnly();
+
+    m_pShowTrackInfoTitle = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_title")));
+    // m_pShowTrackInfoTitle->setReadOnly();
+
+    m_pShowTrackInfoArtist = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_artist")));
+    // m_pShowTrackInfoArtist->setReadOnly();
+
+    m_pShowTrackInfoDeckNr = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_decknr")));
+    // m_pShowTrackInfoDeckNr->setReadOnly();
+
+    m_pShowTrackInfoTimeElapsed = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_time_elapsed")));
+    // m_pShowTrackInfoTimeElapsed->setReadOnly();
+
+    m_pShowTrackInfoTimeRemaining = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_time_remaining")));
+    // m_pShowTrackInfoTimeRemaining->setReadOnly();
+
+    m_pShowTrackInfoVerticalAlign = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_vertical_align")));
+    // m_pShowTrackInfoVerticalAlign->setReadOnly();
+
+    m_pShowTrackInfoHorizontalAlign = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_horizontal_align")));
+    // m_pShowTrackInfoHorizontalAlign->setReadOnly();
+
+    m_pShowTrackInfoTextPointSize = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_textpointsize")));
+    // m_pShowTrackInfoTextPointSize->setReadOnly();
+
+    m_pShowTrackInfoTextHeightLimit = std::make_unique<ControlObject>(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_textheightlimit")));
+    // m_pShowTrackInfoTextHeightLimit->setReadOnly();
+
+    // Populate TrackInfo Vertical Align options
+    trackInfoVerticalAlignComboBox->addItem(tr("Top"));
+    trackInfoVerticalAlignComboBox->addItem(tr("Center"));
+    trackInfoVerticalAlignComboBox->addItem(tr("Bottom"));
+
+    // Populate TrackInfo Horizontal Align options
+    trackInfoHorizontalAlignComboBox->addItem(tr("Left of Waveform"));
+    trackInfoHorizontalAlignComboBox->addItem(tr("Left of Playmarker"));
+    trackInfoHorizontalAlignComboBox->addItem(tr("Right of Playmarker"));
+
+    // options for TrackInfo Text height limit
+    trackInfoTextHeightLimitComboBox->addItem(tr("1/3 of waveform viewer"));
+    trackInfoTextHeightLimitComboBox->addItem(tr("Entire waveform viewer"));
+
     // Populate untilMark options
     untilMarkAlignComboBox->addItem(tr("Top"));
     untilMarkAlignComboBox->addItem(tr("Center"));
     untilMarkAlignComboBox->addItem(tr("Bottom"));
 
+    // Populate untilMark horizontal options
+    untilMarkHorizAlignComboBox->addItem(tr("Left of Waveform"));
+    untilMarkHorizAlignComboBox->addItem(tr("Left of Playmarker"));
+    untilMarkHorizAlignComboBox->addItem(tr("Right of Playmarker"));
+
     //: options for "Text height limit"
     untilMarkTextHeightLimitComboBox->addItem(tr("1/3 of waveform viewer"));
     untilMarkTextHeightLimitComboBox->addItem(tr("Entire waveform viewer"));
+
+    stemDisplayModeComboBox->addItem(tr("Overlapping"));
+    stemDisplayModeComboBox->addItem(tr("Stacked"));
 
     // Adopt tr string from first GLSL hint
     requiresGLSLLabel2->setText(requiresGLSLLabel->text());
@@ -289,6 +384,10 @@ DlgPrefWaveform::DlgPrefWaveform(
             QOverload<int>::of(&QComboBox::currentIndexChanged),
             this,
             &DlgPrefWaveform::slotSetUntilMarkAlign);
+    connect(untilMarkHorizAlignComboBox,
+            QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this,
+            &DlgPrefWaveform::slotSetUntilMarkHorizAlign);
     connect(untilMarkTextPointSizeSpinBox,
             QOverload<int>::of(&QSpinBox::valueChanged),
             this,
@@ -297,8 +396,47 @@ DlgPrefWaveform::DlgPrefWaveform(
             QOverload<int>::of(&QComboBox::currentIndexChanged),
             this,
             &DlgPrefWaveform::slotSetUntilMarkTextHeightLimit);
+    connect(showTrackInfoEnabledCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoEnabled);
 
-#ifdef __STEM__
+    connect(showTrackInfoTitleCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoTitle);
+    connect(showTrackInfoArtistCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoArtist);
+    connect(showTrackInfoDeckNrCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoDeckNr);
+    connect(showTrackInfoTimeElapsedCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoTimeElapsed);
+    connect(showTrackInfoTimeRemainingCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoTimeRemaining);
+    connect(trackInfoVerticalAlignComboBox,
+            QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoVerticalAlign);
+    connect(trackInfoHorizontalAlignComboBox,
+            QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoHorizontalAlign);
+    connect(trackInfoTextPointSizeSpinBox,
+            QOverload<int>::of(&QSpinBox::valueChanged),
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoTextPointSize);
+    connect(trackInfoTextHeightLimitComboBox,
+            QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this,
+            &DlgPrefWaveform::slotSetTrackInfoTextHeightLimit);
     connect(stemReorderLayerOnChangedCheckBox,
             &QCheckBox::clicked,
             this,
@@ -311,23 +449,44 @@ DlgPrefWaveform::DlgPrefWaveform(
             &QDoubleSpinBox::valueChanged,
             this,
             &DlgPrefWaveform::slotStemOutlineOpacity);
-    stemDisplayModeComboBox->addItem(tr("Overlapping"));
-    stemDisplayModeComboBox->addItem(tr("Stacked"));
     connect(stemDisplayModeComboBox,
             QOverload<int>::of(&QComboBox::currentIndexChanged),
             this,
             &DlgPrefWaveform::slotStemDisplayMode);
-#else
-    stemOpacityLabel->hide();
-    stemOpacityMainLabel->hide();
-    stemOpacityOutlineLabel->hide();
-    stemDisplayModeLabel->hide();
-    requiresGLSLLabel2->hide();
-    stemReorderLayerOnChangedCheckBox->hide();
-    stemOpacitySpinBox->hide();
-    stemOutlineOpacitySpinBox->hide();
-    stemDisplayModeComboBox->hide();
-#endif
+
+    connect(showBpmCurveCheckBox, &QCheckBox::toggled, this, &DlgPrefWaveform::slotSetShowBpmCurve);
+    connect(showBpmMarkersCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetShowBpmMarkers);
+    connect(showBpmLabelsCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetShowBpmLabels);
+    connect(showKeyMarkersCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetShowKeyMarkers);
+    connect(showKeyLabelsCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetShowKeyLabels);
+    connect(showLancelotWheelCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetShowLancelotWheel);
+    connect(overviewShowBpmCurveCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetOverviewShowBpmCurve);
+    connect(overviewShowBpmMarkersCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetOverviewShowBpmMarkers);
+    connect(overviewShowKeyMarkersCheckBox,
+            &QCheckBox::toggled,
+            this,
+            &DlgPrefWaveform::slotSetOverviewShowKeyMarkers);
 
     setScrollSafeGuardForAllInputWidgets(this);
 }
@@ -369,15 +528,8 @@ void DlgPrefWaveform::slotUpdate() {
                 pFactory->getBackendFromConfig() != WaveformWidgetBackend::None;
         useAccelerationCheckBox->setChecked(isAccelerationEnabled);
     } else {
-        const QString openGlVersion = pFactory->getOpenGLVersion();
-        if (CmdlineArgs::Instance().getSafeMode()) {
-            graphicsApiStatusData->setText(tr("OpenGL disabled in safe mode"));
-        } else if (openGlVersion.isEmpty()) {
-            graphicsApiStatusData->setText(tr("OpenGL not available"));
-        } else {
-            graphicsApiStatusData->setText(
-                    tr("OpenGL version not supported: %1").arg(openGlVersion));
-        }
+        graphicsApiStatusData->setText(tr("OpenGL not available") + ": " +
+                pFactory->getOpenGLVersion());
         useAccelerationCheckBox->setEnabled(false);
         useAccelerationCheckBox->setChecked(false);
     }
@@ -428,17 +580,16 @@ void DlgPrefWaveform::slotUpdate() {
     untilMarkAlignComboBox->setCurrentIndex(
             WaveformWidgetFactory::toUntilMarkAlignIndex(
                     pFactory->getUntilMarkAlign()));
+    untilMarkHorizAlignComboBox->setCurrentIndex(pFactory->getUntilMarkHorizAlign());
     untilMarkTextPointSizeSpinBox->setValue(pFactory->getUntilMarkTextPointSize());
     untilMarkTextHeightLimitComboBox->setCurrentIndex(
             WaveformWidgetFactory::toUntilMarkTextHeightLimitIndex(
                     pFactory->getUntilMarkTextHeightLimit()));
 
-#ifdef __STEM__
     stemReorderLayerOnChangedCheckBox->setChecked(pFactory->isStemReorderOnChange());
     stemOpacitySpinBox->setValue(pFactory->getStemOpacity());
     stemOutlineOpacitySpinBox->setValue(pFactory->getStemOutlineOpacity());
     stemDisplayModeComboBox->setCurrentIndex(pFactory->isStemSplitTracks() ? 1 : 0);
-#endif
 
     OverviewType cfgOverviewType =
             m_pConfig->getValue<OverviewType>(kOverviewTypeCfgKey, OverviewType::RGB);
@@ -475,6 +626,101 @@ void DlgPrefWaveform::slotUpdate() {
         pControl->forceSet(drawOverviewMinuteMarkers);
     }
 
+    bool showBpmCurve = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_bpm_curve")), true);
+    showBpmCurveCheckBox->setChecked(showBpmCurve);
+    m_pShowBpmCurve->forceSet(showBpmCurve);
+
+    bool showBpmMarkers = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_bpm_markers")), true);
+    showBpmMarkersCheckBox->setChecked(showBpmMarkers);
+    m_pShowBpmMarkers->forceSet(showBpmMarkers);
+
+    bool showBpmLabels = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_bpm_labels")), true);
+    showBpmLabelsCheckBox->setChecked(showBpmLabels);
+    m_pShowBpmLabels->forceSet(showBpmLabels);
+
+    bool showLancelotWheel = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_lancelot_wheel")), true);
+    showLancelotWheelCheckBox->setChecked(showLancelotWheel);
+    m_pShowLancelotWheel->forceSet(showLancelotWheel);
+
+    bool showKeyMarkers = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_key_markers")), true);
+    showKeyMarkersCheckBox->setChecked(showKeyMarkers);
+    m_pShowKeyMarkers->forceSet(showKeyMarkers);
+
+    bool showKeyLabels = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_key_labels")), true);
+    showKeyLabelsCheckBox->setChecked(showKeyLabels);
+    m_pShowKeyLabels->forceSet(showKeyLabels);
+
+    bool overviewShowBpmCurve = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("overview_show_bpm_curve")), true);
+    overviewShowBpmCurveCheckBox->setChecked(overviewShowBpmCurve);
+    m_pOverviewShowBpmCurve->forceSet(overviewShowBpmCurve);
+
+    bool overviewShowBpmMarkers = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("overview_show_bpm_markers")), true);
+    overviewShowBpmMarkersCheckBox->setChecked(overviewShowBpmMarkers);
+    m_pOverviewShowBpmMarkers->forceSet(overviewShowBpmMarkers);
+
+    bool overviewShowKeyMarkers = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("overview_show_key_markers")), true);
+    overviewShowKeyMarkersCheckBox->setChecked(overviewShowKeyMarkers);
+    m_pOverviewShowKeyMarkers->forceSet(overviewShowKeyMarkers);
+
+    bool showTrackInfo = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info")), true);
+    showTrackInfoEnabledCheckBox->setChecked(showTrackInfo);
+    m_pShowTrackInfo->forceSet(showTrackInfo);
+
+    bool showTrackInfoTitle = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_title")), true);
+    showTrackInfoTitleCheckBox->setChecked(showTrackInfoTitle);
+    m_pShowTrackInfoTitle->forceSet(showTrackInfoTitle);
+
+    bool showTrackInfoArtist = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_artist")), true);
+    showTrackInfoArtistCheckBox->setChecked(showTrackInfoArtist);
+    m_pShowTrackInfoArtist->forceSet(showTrackInfoArtist);
+
+    bool showTrackInfoDeckNr = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_decknr")), true);
+    showTrackInfoDeckNrCheckBox->setChecked(showTrackInfoDeckNr);
+    m_pShowTrackInfoDeckNr->forceSet(showTrackInfoDeckNr);
+
+    bool showTrackInfoTimeElapsed = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_time_elapsed")), true);
+    showTrackInfoTimeElapsedCheckBox->setChecked(showTrackInfoTimeElapsed);
+    m_pShowTrackInfoTimeElapsed->forceSet(showTrackInfoTimeElapsed);
+
+    bool showTrackInfoTimeRemaining = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_time_remaining")), true);
+    showTrackInfoTimeRemainingCheckBox->setChecked(showTrackInfoTimeRemaining);
+    m_pShowTrackInfoTimeRemaining->forceSet(showTrackInfoTimeRemaining);
+
+    int showTrackInfoVerticalAlign = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_vertical_align")), 0);
+    trackInfoVerticalAlignComboBox->setCurrentIndex(showTrackInfoVerticalAlign);
+    m_pShowTrackInfoVerticalAlign->forceSet(showTrackInfoVerticalAlign);
+
+    int showTrackInfoHorizontalAlign = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_horizontal_align")), 2);
+    trackInfoHorizontalAlignComboBox->setCurrentIndex(showTrackInfoHorizontalAlign);
+    m_pShowTrackInfoHorizontalAlign->forceSet(showTrackInfoHorizontalAlign);
+
+    int showTrackInfoTextPointSize = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_textpointsize")), 12);
+    trackInfoTextPointSizeSpinBox->setValue(showTrackInfoTextPointSize);
+    m_pShowTrackInfoTextPointSize->forceSet(showTrackInfoTextPointSize);
+
+    int showTrackInfoTextHeightLimit = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("show_track_info_textheightlimit")), 0);
+    trackInfoTextHeightLimitComboBox->setCurrentIndex(showTrackInfoTextHeightLimit);
+    m_pShowTrackInfoTextHeightLimit->forceSet(showTrackInfoTextHeightLimit);
+
     WaveformSettings waveformSettings(m_pConfig);
     enableWaveformCaching->setChecked(waveformSettings.waveformCachingEnabled());
     enableWaveformGenerationWithAnalysis->setChecked(
@@ -483,6 +729,7 @@ void DlgPrefWaveform::slotUpdate() {
 }
 
 void DlgPrefWaveform::slotApply() {
+    slotUpdate();
     // All other settings have already been applied instantly for preview purpose
     WaveformSettings waveformSettings(m_pConfig);
     waveformSettings.setWaveformCachingEnabled(enableWaveformCaching->isChecked());
@@ -522,6 +769,8 @@ void DlgPrefWaveform::slotResetToDefaults() {
 
     synchronizeZoomCheckBox->setChecked(true);
 
+    untilMarkHorizAlignComboBox->setCurrentIndex(2);
+
     // RGB overview.
     waveformOverviewComboBox->setCurrentIndex(
             waveformOverviewComboBox->findData(QVariant::fromValue(OverviewType::RGB)));
@@ -550,29 +799,28 @@ void DlgPrefWaveform::slotResetToDefaults() {
     // 50 (center) is default
     playMarkerPositionSlider->setValue(50);
 
-    // Beats/time until next marker. The widgets are connected to the
-    // slotSetUntilMark*() slots, so this applies the defaults instantly.
-    untilMarkShowBeatsCheckBox->setChecked(
-            WaveformWidgetFactory::kUntilMarkShowBeatsDefault);
-    untilMarkShowTimeCheckBox->setChecked(
-            WaveformWidgetFactory::kUntilMarkShowTimeDefault);
-    untilMarkAlignComboBox->setCurrentIndex(
-            WaveformWidgetFactory::kUntilMarkAlignDefaultIndex);
-    untilMarkTextPointSizeSpinBox->setValue(
-            WaveformWidgetFactory::kUntilMarkTextPointSizeDefault);
-    untilMarkTextHeightLimitComboBox->setCurrentIndex(
-            WaveformWidgetFactory::kUntilMarkTextHeightLimitDefaultIndex);
-#ifdef __STEM__
-    stemOpacitySpinBox->setValue(WaveformWidgetFactory::kStemOpacityDefault);
-    stemOutlineOpacitySpinBox->setValue(
-            WaveformWidgetFactory::kStemOutlineOpacityDefault);
-    // The checkbox is connected to clicked(), which is not emitted when it is
-    // changed programmatically. Apply the default explicitly.
-    stemReorderLayerOnChangedCheckBox->setChecked(
-            WaveformWidgetFactory::kStemReorderOnChangeDefault);
-    slotStemReorderOnChange(WaveformWidgetFactory::kStemReorderOnChangeDefault);
+    showBpmCurveCheckBox->setChecked(true);
+    showBpmMarkersCheckBox->setChecked(true);
+    showBpmLabelsCheckBox->setChecked(true);
+    showKeyMarkersCheckBox->setChecked(true);
+    showKeyLabelsCheckBox->setChecked(true);
+    showLancelotWheelCheckBox->setChecked(true);
+    overviewShowBpmCurveCheckBox->setChecked(true);
+    overviewShowBpmMarkersCheckBox->setChecked(true);
+    overviewShowKeyMarkersCheckBox->setChecked(true);
+
+    showTrackInfoEnabledCheckBox->setChecked(true);
+    showTrackInfoTitleCheckBox->setChecked(true);
+    showTrackInfoArtistCheckBox->setChecked(true);
+    showTrackInfoDeckNrCheckBox->setChecked(true);
+    showTrackInfoTimeElapsedCheckBox->setChecked(true);
+    showTrackInfoTimeRemainingCheckBox->setChecked(true);
+    trackInfoVerticalAlignComboBox->setCurrentIndex(0);   // Left
+    trackInfoHorizontalAlignComboBox->setCurrentIndex(2); // Bottom (per spec default)
+    trackInfoTextPointSizeSpinBox->setValue(12);
+    trackInfoTextHeightLimitComboBox->setCurrentIndex(0);
+
     stemDisplayModeComboBox->setCurrentIndex(0);
-#endif
 }
 
 void DlgPrefWaveform::notifyQmlWaveformSettingsChanged() {
@@ -701,18 +949,12 @@ void DlgPrefWaveform::updateWaveformTypeOptions(bool useWaveform) {
     splitLeftRightCheckBox->setEnabled(useWaveform &&
             (supportedOptions &
                     allshader::WaveformRendererSignalBase::Option::SplitStereoSignal));
-    // Stacked waveform always supports stereo coloration, so auto-tick it
-    if (type == WaveformWidgetType::Stacked) {
-        splitLeftRightCheckBox->setChecked(true);
-    } else {
-        splitLeftRightCheckBox->setChecked(useWaveform &&
-                (supportedOptions &
-                        allshader::WaveformRendererSignalBase::Option::SplitStereoSignal));
-    }
-
     highDetailCheckBox->setEnabled(useWaveform && !qmlMode &&
             (supportedOptions &
                     allshader::WaveformRendererSignalBase::Option::HighDetail));
+    splitLeftRightCheckBox->setChecked(splitLeftRightCheckBox->isEnabled() &&
+            (currentOptions &
+                    allshader::WaveformRendererSignalBase::Option::SplitStereoSignal));
     highDetailCheckBox->setChecked(highDetailCheckBox->isEnabled() &&
             (currentOptions & allshader::WaveformRendererSignalBase::Option::HighDetail));
 #else
@@ -740,6 +982,8 @@ void DlgPrefWaveform::updateEnableUntilMark() {
             untilMarkShowTimeCheckBox->isChecked();
     untilMarkAlignLabel->setEnabled(beatsOrTimeEnabled);
     untilMarkAlignComboBox->setEnabled(beatsOrTimeEnabled);
+    untilMarkHorizAlignLabel->setEnabled(beatsOrTimeEnabled);
+    untilMarkHorizAlignComboBox->setEnabled(beatsOrTimeEnabled);
     untilMarkTextPointSizeLabel->setEnabled(beatsOrTimeEnabled);
     untilMarkTextPointSizeSpinBox->setEnabled(beatsOrTimeEnabled);
     untilMarkTextHeightLimitLabel->setEnabled(beatsOrTimeEnabled);
@@ -763,12 +1007,14 @@ void DlgPrefWaveform::updateWaveformGeneralOptionsEnabled() {
 }
 
 void DlgPrefWaveform::updateStemOptionsEnabled() {
-#if defined(MIXXX_USE_QOPENGL) && defined(__STEM__)
+#ifndef MIXXX_USE_QOPENGL
+    const bool stemsSupported = false;
+#else
     auto* pFactory = WaveformWidgetFactory::instance();
     const bool stemsSupported =
             pFactory->widgetTypeSupportsStems() &&
             pFactory->getBackendFromConfig() == WaveformWidgetBackend::AllShader;
-
+#endif
     bool enabled = useWaveformCheckBox->isChecked();
     const bool stemReorderEnabled = stemsSupported && enabled &&
             stemDisplayModeComboBox->currentIndex() == 0;
@@ -780,7 +1026,6 @@ void DlgPrefWaveform::updateStemOptionsEnabled() {
     stemOutlineOpacitySpinBox->setEnabled(stemsSupported && enabled);
     stemDisplayModeComboBox->setEnabled(stemsSupported && enabled);
     requiresGLSLLabel2->setVisible(!stemsSupported && enabled);
-#endif
 }
 
 void DlgPrefWaveform::updateWaveformGainEnabled() {
@@ -916,6 +1161,11 @@ void DlgPrefWaveform::slotSetUntilMarkAlign(int index) {
     notifyQmlWaveformSettingsChanged();
 }
 
+void DlgPrefWaveform::slotSetUntilMarkHorizAlign(int index) {
+    WaveformWidgetFactory::instance()->setUntilMarkHorizAlign(index);
+    notifyQmlWaveformSettingsChanged();
+}
+
 void DlgPrefWaveform::slotSetUntilMarkTextPointSize(int value) {
     WaveformWidgetFactory::instance()->setUntilMarkTextPointSize(value);
     notifyQmlWaveformSettingsChanged();
@@ -927,9 +1177,120 @@ void DlgPrefWaveform::slotSetUntilMarkTextHeightLimit(int index) {
     notifyQmlWaveformSettingsChanged();
 }
 
-#ifdef __STEM__
+void DlgPrefWaveform::slotSetShowBpmCurve(bool checked) {
+    WaveformWidgetFactory::instance()->setShowBpmCurve(checked);
+}
+
+void DlgPrefWaveform::slotSetShowBpmMarkers(bool checked) {
+    WaveformWidgetFactory::instance()->setShowBpmMarkers(checked);
+}
+
+void DlgPrefWaveform::slotSetShowBpmLabels(bool checked) {
+    WaveformWidgetFactory::instance()->setShowBpmLabels(checked);
+}
+
+void DlgPrefWaveform::slotSetShowKeyMarkers(bool checked) {
+    WaveformWidgetFactory::instance()->setShowKeyMarkers(checked);
+}
+
+void DlgPrefWaveform::slotSetShowKeyLabels(bool checked) {
+    WaveformWidgetFactory::instance()->setShowKeyLabels(checked);
+}
+
+void DlgPrefWaveform::slotSetShowLancelotWheel(bool checked) {
+    WaveformWidgetFactory::instance()->setShowLancelotWheel(checked);
+}
+
+void DlgPrefWaveform::slotSetOverviewShowBpmCurve(bool checked) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("overview_show_bpm_curve")),
+            checked);
+    m_pOverviewShowBpmCurve->forceSet(checked);
+}
+
+void DlgPrefWaveform::slotSetOverviewShowBpmMarkers(bool checked) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("overview_show_bpm_markers")),
+            checked);
+    m_pOverviewShowBpmMarkers->forceSet(checked);
+}
+
+void DlgPrefWaveform::slotSetOverviewShowKeyMarkers(bool checked) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("overview_show_key_markers")),
+            checked);
+    m_pOverviewShowKeyMarkers->forceSet(checked);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoEnabled(bool checked) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info")),
+            checked);
+    m_pShowTrackInfo->forceSet(checked);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoTitle(bool checked) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info_title")),
+            checked);
+    m_pShowTrackInfoTitle->forceSet(checked);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoArtist(bool checked) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info_artist")),
+            checked);
+    m_pShowTrackInfoArtist->forceSet(checked);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoDeckNr(bool checked) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info_decknr")),
+            checked);
+    m_pShowTrackInfoDeckNr->forceSet(checked);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoTimeElapsed(bool checked) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info_time_elapsed")),
+            checked);
+    m_pShowTrackInfoTimeElapsed->forceSet(checked);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoTimeRemaining(bool checked) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info_time_remaining")),
+            checked);
+    m_pShowTrackInfoTimeRemaining->forceSet(checked);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoVerticalAlign(int index) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info_vertical_align")),
+            index);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoHorizontalAlign(int index) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info_horizontal_align")),
+            index);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoTextPointSize(int value) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info_textpointsize")),
+            value);
+}
+
+void DlgPrefWaveform::slotSetTrackInfoTextHeightLimit(int index) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("show_track_info_textheightlimit")),
+            index);
+}
+
 void DlgPrefWaveform::slotStemOpacity(double value) {
     WaveformWidgetFactory::instance()->setStemOpacity(static_cast<float>(value));
+    notifyQmlWaveformSettingsChanged();
 }
 
 void DlgPrefWaveform::slotStemReorderOnChange(bool value) {
@@ -947,7 +1308,6 @@ void DlgPrefWaveform::slotStemDisplayMode(int index) {
     updateStemOptionsEnabled();
     notifyQmlWaveformSettingsChanged();
 }
-#endif
 
 void DlgPrefWaveform::calculateCachedWaveformDiskUsage() {
     AnalysisDao analysisDao(m_pConfig);

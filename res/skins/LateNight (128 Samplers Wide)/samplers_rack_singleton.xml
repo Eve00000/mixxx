@@ -1,0 +1,9 @@
+<Template>
+  <SingletonContainer>
+    <ObjectName>SamplersRackSingleton</ObjectName>
+    <Connection>
+      <ConfigKey persist="true">[Skin],show_samplers</ConfigKey>
+      <BindProperty>visible</BindProperty>
+    </Connection>
+  </SingletonContainer>
+</Template>

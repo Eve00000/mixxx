@@ -1,0 +1,9 @@
+<Template>
+  <SingletonContainer>
+    <ObjectName>FxRackSingleton</ObjectName>
+    <Connection>
+      <ConfigKey persist="true">[Skin],show_effectrack</ConfigKey>
+      <BindProperty>visible</BindProperty>
+    </Connection>
+  </SingletonContainer>
+</Template>

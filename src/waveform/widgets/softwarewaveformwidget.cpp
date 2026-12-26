@@ -5,11 +5,14 @@
 #include "moc_softwarewaveformwidget.cpp"
 #include "waveform/renderers/waveformrenderbackground.h"
 #include "waveform/renderers/waveformrenderbeat.h"
+#include "waveform/renderers/waveformrenderbpmcurve.h"
 #include "waveform/renderers/waveformrendererendoftrack.h"
 #include "waveform/renderers/waveformrendererfilteredsignal.h"
 #include "waveform/renderers/waveformrendererpreroll.h"
+#include "waveform/renderers/waveformrenderkeycurve.h"
 #include "waveform/renderers/waveformrendermark.h"
 #include "waveform/renderers/waveformrendermarkrange.h"
+#include "waveform/renderers/waveformrendertrackinfo.h"
 
 SoftwareWaveformWidget::SoftwareWaveformWidget(const QString& group,
         QWidget* parent,
@@ -20,6 +23,9 @@ SoftwareWaveformWidget::SoftwareWaveformWidget(const QString& group,
     addRenderer<WaveformRendererPreroll>();
     addRenderer<WaveformRenderMarkRange>();
     addRenderer<WaveformRendererFilteredSignal>(options);
+    m_rendererStack.push_back(new WaveformRenderBpmCurve(this));
+    m_rendererStack.push_back(new WaveformRenderKeyCurve(this));
+    m_rendererStack.push_back(new WaveformRenderTrackInfo(this));
     addRenderer<WaveformRenderBeat>();
     addRenderer<WaveformRenderMark>();
 

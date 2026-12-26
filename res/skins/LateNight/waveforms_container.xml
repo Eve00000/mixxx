@@ -9,6 +9,15 @@
         <Layout>horizontal</Layout>
         <SizePolicy>me,min</SizePolicy>
         <Children>
+          <SizeWatcher>
+            <ConfigKey>[Skin],waveform_controls_large</ConfigKey>
+            <!--<MinHeight>160,240</MinHeight>-->
+            <MinHeight>150,220</MinHeight>
+            <ReleaseMinimumOf>StemControlsStack,BeatgridControls</ReleaseMinimumOf>
+            <Property>waveformLarge</Property>
+            <LevelProperty>waveformLevel</LevelProperty>
+            <RepolishChildren>false</RepolishChildren>
+          </SizeWatcher>
 
           <WidgetGroup>
             <RequiresStem>true</RequiresStem>

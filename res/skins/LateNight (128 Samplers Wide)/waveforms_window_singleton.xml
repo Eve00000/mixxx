@@ -1,0 +1,67 @@
+<Template>
+  <WidgetGroup>
+    <Layout>horizontal</Layout>
+    <SizePolicy>0f,0f</SizePolicy>
+    <Children>
+      <WidgetStack currentpage="[Skin],normal_layout_waveforms_two_separate_windows">
+        <Children>
+
+          <!-- page 0: one window with the waveforms of all decks -->
+          <WidgetGroup>
+            <SizePolicy>me,me</SizePolicy>
+            <Children>
+              <Window>
+                <ObjectName>WaveformWindow</ObjectName>
+                <Title>Mixxx Waveforms</Title>
+                <Layout>vertical</Layout>
+                <SizePolicy>0f,0f</SizePolicy>
+                <Children>
+                  <Template src="skins:LateNight (128 Samplers Wide)/waveforms_singleton.xml"/>
+                </Children>
+                <Connection>
+                  <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                  <BindProperty>visible</BindProperty>
+                </Connection>
+              </Window>
+            </Children>
+          </WidgetGroup>
+
+          <!-- page 1: two windows, decks 1 and 3 | decks 2 and 4 -->
+          <WidgetGroup>
+            <SizePolicy>me,me</SizePolicy>
+            <Children>
+              <Window>
+                <ObjectName>WaveformWindow24</ObjectName>
+                <Title>Mixxx Waveforms 2 + 4</Title>
+                <Layout>vertical</Layout>
+                <SizePolicy>0f,0f</SizePolicy>
+                <Children>
+                  <Template src="skins:LateNight (128 Samplers Wide)/waveforms24_singleton.xml"/>
+                </Children>
+                <Connection>
+                  <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                  <BindProperty>visible</BindProperty>
+                </Connection>
+              </Window>
+
+              <Window>
+                <ObjectName>WaveformWindow13</ObjectName>
+                <Title>Mixxx Waveforms 1 + 3</Title>
+                <Layout>vertical</Layout>
+                <SizePolicy>0f,0f</SizePolicy>
+                <Children>
+                  <Template src="skins:LateNight (128 Samplers Wide)/waveforms13_singleton.xml"/>
+                </Children>
+                <Connection>
+                  <ConfigKey persist="true">[Skin],show_waveforms</ConfigKey>
+                  <BindProperty>visible</BindProperty>
+                </Connection>
+              </Window>
+            </Children>
+          </WidgetGroup>
+
+        </Children>
+      </WidgetStack>
+    </Children>
+  </WidgetGroup>
+</Template>
