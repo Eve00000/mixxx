@@ -255,6 +255,7 @@ case "$1" in
             HARFBUZZ_PKG="libharfbuzz0bt64"
             if ! apt-cache show libharfbuzz0bt64 &>/dev/null; then HARFBUZZ_PKG="libharfbuzz0b"; fi
             $SUDO apt-get install -y --no-install-recommends \
+                p7zip-full \
                 ccache \
                 g++ \
                 make \

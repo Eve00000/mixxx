@@ -1,0 +1,5 @@
+<Template>
+  <SingletonContainer>
+    <ObjectName>Waveforms13Singleton</ObjectName>
+  </SingletonContainer>
+</Template>

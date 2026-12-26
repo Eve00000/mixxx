@@ -23,6 +23,10 @@
 #include "engine/bufferscalers/enginebufferscalerubberband.h"
 #endif
 
+#ifdef __SIGNALSMITH__
+#include "engine/bufferscalers/enginebufferscalesignalsmith.h"
+#endif
+
 //for the writer
 #ifdef __SCALER_DEBUG__
 #include <QFile>
@@ -90,6 +94,10 @@ class EngineBuffer : public EngineObject {
         RubberBandFiner = 2,
         RubberBandR3ShortWindow = 3,
 #endif
+#ifdef __SIGNALSMITH__
+        SignalSmithDefault = 4,
+        SignalSmithCheaper = 5,
+#endif
     };
     Q_ENUM(KeylockEngine);
 
@@ -100,6 +108,10 @@ class EngineBuffer : public EngineObject {
             KeylockEngine::RubberBandFaster,
             KeylockEngine::RubberBandFiner,
             KeylockEngine::RubberBandR3ShortWindow,
+#endif
+#ifdef __SIGNALSMITH__
+            KeylockEngine::SignalSmithDefault,
+            KeylockEngine::SignalSmithCheaper,
 #endif
     };
 
@@ -191,6 +203,12 @@ class EngineBuffer : public EngineObject {
             }
             [[fallthrough]];
 #endif
+#ifdef __SIGNALSMITH__
+        case KeylockEngine::SignalSmithCheaper:
+            return tr("Signalsmith Stretch (Cheaper)");
+        case KeylockEngine::SignalSmithDefault:
+            return tr("Signalsmith Stretch (Default)");
+#endif
         default:
 #ifdef __RUBBERBAND__
             return tr("Unknown, using Rubberband (fast, medium quality)");
@@ -210,6 +228,11 @@ class EngineBuffer : public EngineObject {
         case KeylockEngine::RubberBandFiner:
         case KeylockEngine::RubberBandR3ShortWindow:
             return EngineBufferScaleRubberBand::isEngineFinerAvailable();
+#endif
+#ifdef __SIGNALSMITH__
+        case KeylockEngine::SignalSmithDefault:
+        case KeylockEngine::SignalSmithCheaper:
+            return true;
 #endif
         default:
             return false;
@@ -423,6 +446,17 @@ class EngineBuffer : public EngineObject {
     ControlObject* m_pTrackSamples;
     ControlObject* m_pTrackSampleRate;
 
+    ControlObject* m_pTrackType = nullptr;
+    ControlObject* m_pTrackTypeLength = nullptr;
+    ControlObject* m_pTrackArtistLength = nullptr;
+    ControlObject* m_pTrackTitleLength = nullptr;
+
+    static constexpr int kArtistSlots = 5;
+    static constexpr int kTitleSlots = 5;
+
+    ControlObject* m_pTrackArtist[kArtistSlots] = {};
+    ControlObject* m_pTrackTitle[kTitleSlots] = {};
+
     ControlPushButton* m_playButton;
     ControlPushButton* m_playStartButton;
     ControlPushButton* m_stopStartButton;
@@ -472,6 +506,9 @@ class EngineBuffer : public EngineObject {
 #ifdef __RUBBERBAND__
     EngineBufferScaleRubberBand* m_pScaleRB;
 #endif
+#ifdef __SIGNALSMITH__
+    EngineBufferScaleSignalSmith* m_pScaleSignalSmith;
+#endif
 
     // Indicates whether the scaler has changed since the last process()
     bool m_bScalerChanged;
@@ -518,6 +555,10 @@ class EngineBuffer : public EngineObject {
 #ifdef __STEM__
     mixxx::StemChannelSelection m_stemMask;
 #endif
+
+    // bool canUseRubberBandForCurrentTrack() const;
+    bool canUsePhaseVocoderForCurrentTrack() const;
+    bool canUseRubberBandForCurrentTrack() const;
 };
 
 Q_DECLARE_METATYPE(EngineBuffer::KeylockEngine)

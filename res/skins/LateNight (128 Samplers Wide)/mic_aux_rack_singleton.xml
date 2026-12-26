@@ -1,0 +1,9 @@
+<Template>
+  <SingletonContainer>
+    <ObjectName>MicAuxRackSingleton</ObjectName>
+    <Connection>
+      <ConfigKey persist="true">[Skin],show_microphones</ConfigKey>
+      <BindProperty>visible</BindProperty>
+    </Connection>
+  </SingletonContainer>
+</Template>

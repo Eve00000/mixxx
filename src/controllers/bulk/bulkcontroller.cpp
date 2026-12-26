@@ -1,5 +1,11 @@
 #include "controllers/bulk/bulkcontroller.h"
 
+#if defined(Q_OS_WIN)
+#include <winsock2.h>
+#else
+#include <sys/time.h>
+#endif
+
 #include <libusb.h>
 
 #include <memory>

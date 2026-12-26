@@ -19,8 +19,8 @@ class RubberBandWrapper {
     size_t getPreferredStartPad() const;
     size_t getStartDelay() const;
     void process(const float* const* input, size_t samples, bool final);
-    void setPitchScale(double scale) const;
-    void reset() const;
+    void setPitchScale(double scale);
+    void reset();
 
     // The following method are helper function and do not wrap any RubberBand calls
     void clear();
@@ -32,7 +32,6 @@ class RubberBandWrapper {
   private:
     // copy constructor of RubberBand::RubberBandStretcher is implicitly deleted.
     std::vector<std::unique_ptr<RubberBandTask>> m_pInstances;
-
     // Number of channel used for each instance. This may vary whether the track
     // is a stereo track or a stem track
     mixxx::audio::ChannelCount m_channelPerWorker;
