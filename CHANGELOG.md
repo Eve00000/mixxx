@@ -2,7 +2,7 @@
 
 ## [2.7.0](https://github.com/mixxxdj/mixxx/milestone/47) (Unreleased)
 
-## [2.6.0](https://github.com/mixxxdj/mixxx/milestone/44) (Unreleased)
+## [2.6.0](https://github.com/mixxxdj/mixxx/milestone/44) (2026-12-21)
 
 ### STEM File Support
 
@@ -32,6 +32,7 @@
   [#17159](https://github.com/mixxxdj/mixxx/pull/17159)
   [#17158](https://github.com/mixxxdj/mixxx/issues/17158)
   [#17463](https://github.com/mixxxdj/mixxx/pull/17463)
+  [#17711](https://github.com/mixxxdj/mixxx/pull/17711)
 * Add stem controls and waveforms
   [#13086](https://github.com/mixxxdj/mixxx/pull/13086)
   [#14951](https://github.com/mixxxdj/mixxx/pull/14951)
@@ -72,6 +73,7 @@
   [#14764](https://github.com/mixxxdj/mixxx/issues/14764)
   [#17416](https://github.com/mixxxdj/mixxx/pull/17416)
   [#17410](https://github.com/mixxxdj/mixxx/issues/17410)
+  [#17475](https://github.com/mixxxdj/mixxx/pull/17475)
 * Add analyser support for stem
   [#13106](https://github.com/mixxxdj/mixxx/pull/13106)
   [#16398](https://github.com/mixxxdj/mixxx/pull/16398)
@@ -83,6 +85,7 @@
 * Multithreaded Rubberband (Smooth keylock support)
   [#13143](https://github.com/mixxxdj/mixxx/pull/13143)
   [#13649](https://github.com/mixxxdj/mixxx/pull/13649)
+  [#17464](https://github.com/mixxxdj/mixxx/pull/17464)
 * Allow cloning stem decks
   [#15501](https://github.com/mixxxdj/mixxx/pull/15501)
   [#15093](https://github.com/mixxxdj/mixxx/issues/15093)
@@ -142,6 +145,7 @@
 * Search: include half/double for fuzzy BPM search (~bpm:100)
   [#16703](https://github.com/mixxxdj/mixxx/pull/16703)
   [#17148](https://github.com/mixxxdj/mixxx/pull/17148)
+* Search: avoid dis/appearing modified tracks [#17331](https://github.com/mixxxdj/mixxx/pull/17331)
 * Search Related: use compact BPM query `bpm:100-115` instead of `bpm:>=100 bpm:<=115` [#16701](https://github.com/mixxxdj/mixxx/pull/16701)
 * Track menu: warn before opening more than 10 tracks in file browser
   [#15828](https://github.com/mixxxdj/mixxx/pull/15828)
@@ -156,10 +160,11 @@
   [#16470](https://github.com/mixxxdj/mixxx/pull/16470)
   [#15037](https://github.com/mixxxdj/mixxx/pull/15037)
   [#13632](https://github.com/mixxxdj/mixxx/pull/13632)
-* Tracks table: right-align playlist position and ReplayGain column
+* Tracks table: right-align playlist position, played and ReplayGain column
   [#16906](https://github.com/mixxxdj/mixxx/pull/16906)
   [#15144](https://github.com/mixxxdj/mixxx/pull/15144)
   [#14997](https://github.com/mixxxdj/mixxx/issues/14997)
+  [#17573](https://github.com/mixxxdj/mixxx/pull/17573)
 * Tracks table: also apply library font size to header
   [#15392](https://github.com/mixxxdj/mixxx/pull/15392)
   [#15476](https://github.com/mixxxdj/mixxx/pull/15476)
@@ -182,6 +187,9 @@
 * Playlists: add 'Unlock all' and 'Delete all unlocked' menu actions
   [#14091](https://github.com/mixxxdj/mixxx/pull/14091)
   [#8960](https://github.com/mixxxdj/mixxx/issues/8960)
+* Playlists: Don't allow to delete locked playlists
+  [#17631](https://github.com/mixxxdj/mixxx/pull/17631)
+  [#17630](https://github.com/mixxxdj/mixxx/issues/17630)
 * Library: enable drag'n'drop of directories
   [#15688](https://github.com/mixxxdj/mixxx/pull/15688)
   [#5100](https://github.com/mixxxdj/mixxx/issues/5100)
@@ -210,6 +218,12 @@
 * Tag Fetcher: show the real error when Cover Art Archive fails
   [#17427](https://github.com/mixxxdj/mixxx/pull/17427)
   [#11903](https://github.com/mixxxdj/mixxx/issues/11903)
+* Apply library font preference to feature pages
+  [#17553](https://github.com/mixxxdj/mixxx/pull/17553)
+  [#10040](https://github.com/mixxxdj/mixxx/issues/10040)
+* Remove outdated leave knote of deleted playlist
+  [#17634](https://github.com/mixxxdj/mixxx/pull/17634)
+  [#17633](https://github.com/mixxxdj/mixxx/issues/17633)
 
 ### Effects
 
@@ -266,6 +280,7 @@
   [#14191](https://github.com/mixxxdj/mixxx/pull/14191)
   [#14185](https://github.com/mixxxdj/mixxx/pull/14185)
   [#14188](https://github.com/mixxxdj/mixxx/pull/14188)
+  [#17753](https://github.com/mixxxdj/mixxx/pull/17753)
   [#14192](https://github.com/mixxxdj/mixxx/pull/14192)
   [#14190](https://github.com/mixxxdj/mixxx/pull/14190)
   [#14186](https://github.com/mixxxdj/mixxx/pull/14186)
@@ -306,6 +321,7 @@
   [#16297](https://github.com/mixxxdj/mixxx/issues/16297)
   [#13491](https://github.com/mixxxdj/mixxx/pull/13491)
   [#17394](https://github.com/mixxxdj/mixxx/pull/17394)
+  [#17725](https://github.com/mixxxdj/mixxx/pull/17725)
   [#14656](https://github.com/mixxxdj/mixxx/pull/14656)
   [#14037](https://github.com/mixxxdj/mixxx/issues/14037)
 * Fix: waveform overview seeking
@@ -328,6 +344,11 @@
 * Warn when running OpenGL waveforms on Wayland
   [#16014](https://github.com/mixxxdj/mixxx/pull/16014)
   [#16013](https://github.com/mixxxdj/mixxx/issues/16013)
+* Stacked waveform: fix EQ scaling
+  [#17129](https://github.com/mixxxdj/mixxx/pull/17129)
+  [#17128](https://github.com/mixxxdj/mixxx/issues/17128)
+* Stacked waveform: select always Stereo [#17582](https://github.com/mixxxdj/mixxx/pull/17582)
+* Use configured RGB colors in overview renderer [#17065](https://github.com/mixxxdj/mixxx/pull/17065)
 
 ### Auto-DJ
 
@@ -370,6 +391,8 @@
 * Reloop Beatmix 2/4: implement shift+jog wheel seek
   [#15575](https://github.com/mixxxdj/mixxx/pull/15575)
   [#12334](https://github.com/mixxxdj/mixxx/issues/12334)
+* Reloop Ready: add new mapping
+  [#4513](https://github.com/mixxxdj/mixxx/pull/4513)
 * Traktor MX2: add new Mapping
   [#16246](https://github.com/mixxxdj/mixxx/pull/16246)
   [#16566](https://github.com/mixxxdj/mixxx/pull/16566)
@@ -389,6 +412,7 @@
 * Traktor Kontrol S4 MK3: various improvements [#15216](https://github.com/mixxxdj/mixxx/pull/15216)
 * Traktor Kontrol S4 MK3: Add alternative modes for a few controls. [#15664](https://github.com/mixxxdj/mixxx/pull/15664)
 * Traktor Kontrol S4 MK3: fix order of hotcue colors (for color select mode) [#16723](https://github.com/mixxxdj/mixxx/pull/16723)
+* Traktor Kontrol S4 MK3: fix default pad layout mapping [#17460](https://github.com/mixxxdj/mixxx/pull/17460)
 * Yaeltex Minimixxx: fix shift-pitch behavior [#16655](https://github.com/mixxxdj/mixxx/pull/16655)
 
 ### Controller Backend
@@ -500,6 +524,7 @@
   [#14423](https://github.com/mixxxdj/mixxx/pull/14423)
   [#17102](https://github.com/mixxxdj/mixxx/pull/17102)
   [#17091](https://github.com/mixxxdj/mixxx/issues/17091)
+  [#17730](https://github.com/mixxxdj/mixxx/pull/17730)
 * Drop Hotcue or main Cue button onto Play button to latch `play`
   [#14179](https://github.com/mixxxdj/mixxx/pull/14179)
   [#14178](https://github.com/mixxxdj/mixxx/pull/14178)
@@ -538,6 +563,8 @@
   [#16872](https://github.com/mixxxdj/mixxx/pull/16872)
   [#16255](https://github.com/mixxxdj/mixxx/pull/16255)
   [#14243](https://github.com/mixxxdj/mixxx/issues/14243)
+* Show the current control value in skin widgets [#17598](https://github.com/mixxxdj/mixxx/pull/17598)
+* Fix loading shipped fonts [#17717](https://github.com/mixxxdj/mixxx/pull/17717)
 
 ### Target support
 
@@ -558,9 +585,11 @@
   [#16810](https://github.com/mixxxdj/mixxx/pull/16810)
   [#16515](https://github.com/mixxxdj/mixxx/pull/16515)
   [#15958](https://github.com/mixxxdj/mixxx/pull/15958)
+  [#17694](https://github.com/mixxxdj/mixxx/pull/17694)
 * Provide an AppImage build: Supports glibc >= 2.28 (>= Ubuntu Cosmic 18.10)
   [#17298](https://github.com/mixxxdj/mixxx/pull/17298)
   [#17461](https://github.com/mixxxdj/mixxx/pull/17461)
+  [#17686](https://github.com/mixxxdj/mixxx/pull/17686)
 * Retire Ubuntu 22.04 (Jammy) PPA builds. Use Flatpak instead [#14784](https://github.com/mixxxdj/mixxx/pull/14784)
 * Windows MSI: fix incorrect install scope, a known issue with CPack and WiX toolset 3.x
   [#15056](https://github.com/mixxxdj/mixxx/issues/15056)
@@ -569,6 +598,7 @@
   [#17296](https://github.com/mixxxdj/mixxx/pull/17296)
   [#17300](https://github.com/mixxxdj/mixxx/pull/17300)
   [#15045](https://github.com/mixxxdj/mixxx/pull/15045)
+* Package the manual PDF when DOWNLOAD_MANUAL is enabled [#17556](https://github.com/mixxxdj/mixxx/pull/17556)
 
 ## [2.5.7](https://github.com/mixxxdj/mixxx/milestone/56) (2026-12-19)
 

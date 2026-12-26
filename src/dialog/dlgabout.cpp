@@ -61,6 +61,7 @@ DlgAbout::DlgAbout()
         licenseText->setPlainText(warning);
         btnThirdPartyLicenses->hide();
     } else {
+        licenseText->setPlainText(licenseFile.readAll());
         if (QFileInfo::exists(QStringLiteral("/.flatpak-info"))) {
             // we can open the licenses folder via the host file browser
             // We have a hint in the PACK_LICENSE about it.
@@ -233,8 +234,8 @@ DlgAbout::DlgAbout()
             << "Bhavesh Chawla"
             << "Tibor Mach"
             << "Jivitesh Singhi"
-            << "rishipadalwar"
-            << "Joris Peeters";
+            << "Joris Peeters"
+            << "Ayushmaan Sharma";
 
     QStringList specialThanks;
     specialThanks

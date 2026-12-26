@@ -731,7 +731,9 @@ void WTrackTableView::slotShowTooltipForCurrentIndex(
 
 void WTrackTableView::initTrackMenu() {
     auto* pTrackModel = getTrackModel();
-    DEBUG_ASSERT(pTrackModel);
+    VERIFY_OR_DEBUG_ASSERT(pTrackModel) {
+        return;
+    }
 
     if (m_pTrackMenu) {
         m_pTrackMenu->deleteLater();
