@@ -652,7 +652,7 @@ void DlgPrefDeck::slotResetToDefaults() {
     checkBoxRampUpEnabled->setChecked(false);
     checkBoxRampDownEnabled->setChecked(false);
     radioButtonRampDownBrake->setChecked(true);
-    comboBoxRampUpMode->setCurrentIndex(0); // 33 RPM
+    comboBoxRampUpMode->setCurrentIndex(static_cast<int>(RateControl::RampRpmMode::Rpm33));
     sliderRampUpTime->setValue(kDefaultRampTimePercent);
     sliderRampDownTime->setValue(kDefaultRampTimePercent);
 }

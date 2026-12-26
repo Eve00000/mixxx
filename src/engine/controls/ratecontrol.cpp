@@ -1,5 +1,6 @@
 #include "engine/controls/ratecontrol.h"
 
+#include <QTimer>
 #include <QtDebug>
 #include <algorithm>
 #include <chrono>
@@ -28,8 +29,7 @@ using namespace std::chrono_literals;
 // At 45 RPM the platter spins 1.35x faster with the same brake torque,
 // so it takes 1.35x longer to stop.
 constexpr std::chrono::duration<double> kSpindownTime33 = 800ms;
-constexpr std::chrono::duration<double> kSpindownTime45 =
-        kSpindownTime33 * 45.0 / (100.0 / 3.0);
+
 // Power cut: no brake, the coasting platter is only slowed by bearing friction
 // (constant) and drag (proportional to speed).
 // kCoastTime33 is the time from 33 RPM to standstill.
@@ -41,31 +41,43 @@ constexpr std::chrono::duration<double> kCoastTime33 = 8s;
 constexpr double kCoastDragRatio = 2.0;
 // Drag and friction are rates (speed units per second), not durations
 const double kCoastDrag = std::log(1.0 + kCoastDragRatio) / kCoastTime33.count();
-const double kCoastFriction33 = kCoastDrag / kCoastDragRatio;
-const double kCoastFriction45 = kCoastFriction33 * (100.0 / 3.0) / 45.0;
+
+// Reference spin-up torque at 33 1/3 rpm, used to calculate the torque for other RPMs
+constexpr double kReferenceSpinupTorque = 1.42;
+
 // Spin-up: motor torque (speed units per second), then soft saturation
 // when the platter settles into quartz lock
-constexpr double kSpinupTorque33 = 1.42;
-constexpr double kSpinupTorque45 = kSpinupTorque33 * (100.0 / 3.0) / 45.0;
+
+// Calculate the times the platter runs faster then 33 1/3 in the mode
+constexpr double rpmRatio(RateControl::RampRpmMode mode) {
+    switch (mode) {
+    case RateControl::RampRpmMode::Rpm33:
+        return 1.0;
+    case RateControl::RampRpmMode::Rpm45:
+        return 45.0 / (100.0 / 3.0);
+    case RateControl::RampRpmMode::Rpm78:
+        return 78.0 / (100.0 / 3.0);
+    }
+    Q_UNREACHABLE();
+}
+
+constexpr double spinupTorque(RateControl::RampRpmMode mode) {
+    return kReferenceSpinupTorque / rpmRatio(mode);
+}
+
+double coastFriction(RateControl::RampRpmMode mode) {
+    return kCoastDrag / kCoastDragRatio / rpmRatio(mode);
+}
+
+constexpr std::chrono::duration<double> brakeTime(RateControl::RampRpmMode mode) {
+    return kSpindownTime33 * rpmRatio(mode);
+}
+
 constexpr double kQuartzLockStart = 0.9;
 constexpr double kQuartzLockGain = 2.0;
 // Range of the spin-up / spin-down time settings, 1.0 = Technics SL-1210
 constexpr double kMinRampTimeFactor = 0.25;
 constexpr double kMaxRampTimeFactor = 4.0;
-
-// RampRpmMode::Rpm78 is reserved and uses the 45 RPM values until implemented
-double spinupTorque(RateControl::RampRpmMode rpm) {
-    return rpm == RateControl::RampRpmMode::Rpm33 ? kSpinupTorque33 : kSpinupTorque45;
-}
-
-double coastFriction(RateControl::RampRpmMode rpm) {
-    return rpm == RateControl::RampRpmMode::Rpm33 ? kCoastFriction33 : kCoastFriction45;
-}
-
-double brakeTime(RateControl::RampRpmMode rpm) {
-    return (rpm == RateControl::RampRpmMode::Rpm33 ? kSpindownTime33 : kSpindownTime45)
-            .count();
-}
 } // namespace
 
 // Static default values for rate buttons (percents)
@@ -282,23 +294,26 @@ RateControl::RateControl(const QString& group, UserSettingsPointer pConfig)
     m_rampRpm = RampRpmMode::Rpm33;
     m_rampDownMode = RampDownMode::Brake;
     m_rampTimeFactor = 1.0;
+
+    // when startup is complete [AutoDJ],enabled is created in the library
+    QTimer::singleShot(0, this, &RateControl::connectAutoDjControl);
 }
 
 void RateControl::setBpmControl(BpmControl* bpmcontrol) {
     m_pBpmControl = bpmcontrol;
 }
 
-//static
+// static
 void RateControl::setRateRampMode(RampMode mode) {
     m_eRateRampMode = mode;
 }
 
-//static
+// static
 RateControl::RampMode RateControl::getRateRampMode() {
     return m_eRateRampMode;
 }
 
-//static
+// static
 void RateControl::setRateRampSensitivity(int sense) {
     // Reverse the actual sensitivity value passed.
     // That way the gui works in an intuitive manner.
@@ -335,45 +350,45 @@ double RateControl::spinDownTime(RampRpmMode rpm, RampDownMode mode, double fact
         // Solution of dv/dt = -(friction + drag * v) from 1 to 0
         return std::log(1.0 + kCoastDrag / coastFriction(rpm)) / kCoastDrag * factor;
     }
-    return brakeTime(rpm) * factor;
+    return brakeTime(rpm).count() * factor;
 }
 
-//static
+// static
 void RateControl::setTemporaryRateChangeCoarseAmount(double v) {
     m_dTemporaryRateChangeCoarse.setValue(v);
 }
 
-//static
+// static
 void RateControl::setTemporaryRateChangeFineAmount(double v) {
     m_dTemporaryRateChangeFine.setValue(v);
 }
 
-//static
+// static
 void RateControl::setPermanentRateChangeCoarseAmount(double v) {
     m_dPermanentRateChangeCoarse.setValue(v);
 }
 
-//static
+// static
 void RateControl::setPermanentRateChangeFineAmount(double v) {
     m_dPermanentRateChangeFine.setValue(v);
 }
 
-//static
+// static
 double RateControl::getTemporaryRateChangeCoarseAmount() {
     return m_dTemporaryRateChangeCoarse.getValue();
 }
 
-//static
+// static
 double RateControl::getTemporaryRateChangeFineAmount() {
     return m_dTemporaryRateChangeFine.getValue();
 }
 
-//static
+// static
 double RateControl::getPermanentRateChangeCoarseAmount() {
     return m_dPermanentRateChangeCoarse.getValue();
 }
 
-//static
+// static
 double RateControl::getPermanentRateChangeFineAmount() {
     return m_dPermanentRateChangeFine.getValue();
 }
@@ -409,7 +424,7 @@ void RateControl::slotReverseRollActivate(double v) {
 }
 
 void RateControl::slotControlFastForward(double v) {
-    //qDebug() << "slotControlFastForward(" << v << ")";
+    // qDebug() << "slotControlFastForward(" << v << ")";
     if (v > 0.0) {
         m_pRateSearch->set(4.0);
     } else {
@@ -418,7 +433,7 @@ void RateControl::slotControlFastForward(double v) {
 }
 
 void RateControl::slotControlFastBack(double v) {
-    //qDebug() << "slotControlFastBack(" << v << ")";
+    // qDebug() << "slotControlFastBack(" << v << ")";
     if (v > 0.0) {
         m_pRateSearch->set(-4.0);
     } else {
@@ -457,7 +472,8 @@ void RateControl::slotControlRatePermUpSmall(double v) {
     // Adjusts temp rate up if button pressed
     if (v > 0.0) {
         m_pRateSlider->set(m_pRateSlider->get() +
-                           m_pRateDir->get() * m_dPermanentRateChangeFine.getValue() / (100. * m_pRateRange->get()));
+                m_pRateDir->get() * m_dPermanentRateChangeFine.getValue() /
+                        (100. * m_pRateRange->get()));
         slotRateSliderChanged(m_pRateSlider->get());
     }
 }
@@ -617,6 +633,21 @@ double RateControl::calculateSpeed(double baserate,
         m_prevPaused = true;
     }
 
+    // AutoDJ: transitions are calculated in AutoDJ -> no ramping
+    // This also ends a ramp that was running when AutoDJ was switched on.
+    if (m_autoDjActive.load(std::memory_order_relaxed)) {
+        m_platterSpeed = 1.0;
+        m_spinningDown = false;
+        m_latchedPlay = false;
+        m_prevPaused = paused;
+        m_seekedSinceLastBuffer = false;
+        m_cloneSeekPending.store(false);
+        if (!paused) {
+            m_lastTargetRate = rate;
+        }
+        return rate;
+    }
+
     // Physical SL-1210 spin-up / spin-down ramp
     // EngineBuffer passes paused = !play, and play is also 1 during cue
     // preview, so play can't tell a Play press from a cue preview.
@@ -696,7 +727,7 @@ double RateControl::calculateSpeed(double baserate,
             m_platterSpeed -= (coastFriction(m_rampRpm) + kCoastDrag * m_platterSpeed) * downDt;
         } else {
             // Electronic brake: constant deceleration until standstill
-            m_platterSpeed -= downDt / brakeTime(m_rampRpm);
+            m_platterSpeed -= downDt / brakeTime(m_rampRpm).count();
         }
         if (m_platterSpeed <= 0.0) {
             m_platterSpeed = 1.0;
@@ -814,18 +845,15 @@ void RateControl::setRateTemp(double v) {
     }
 }
 
-void RateControl::addRateTemp(double v)
-{
+void RateControl::addRateTemp(double v) {
     setRateTemp(m_tempRateRatio + v);
 }
 
-void RateControl::subRateTemp(double v)
-{
+void RateControl::subRateTemp(double v) {
     setRateTemp(m_tempRateRatio - v);
 }
 
-void RateControl::resetRateTemp(void)
-{
+void RateControl::resetRateTemp(void) {
     setRateTemp(0.0);
 }
 
@@ -858,6 +886,34 @@ void RateControl::notifySeek(mixxx::audio::FramePos position) {
 
 void RateControl::notifyCloneSeek() {
     m_cloneSeekPending.store(true);
+}
+
+void RateControl::connectAutoDjControl() {
+    m_pAutoDjEnabled = std::make_unique<ControlProxy>(
+            QStringLiteral("[AutoDJ]"),
+            QStringLiteral("enabled"),
+            this,
+            ControlFlag::AllowMissingOrInvalid);
+    if (!m_pAutoDjEnabled->valid()) {
+        // The AutoDJ controls are created with the library, which can come after
+        // this runs: try again for a while (a setup without AutoDJ stops trying)
+        if (++m_autoDjConnectTries < 20) {
+            QTimer::singleShot(500, this, &RateControl::connectAutoDjControl);
+        }
+        return;
+    }
+    qDebug() << "RateControl: connected to [AutoDJ],enabled after"
+             << m_autoDjConnectTries << "retries";
+    m_autoDjActive.store(m_pAutoDjEnabled->toBool());
+    m_pAutoDjEnabled->connectValueChanged(this, &RateControl::slotAutoDjEnabledChanged);
+}
+
+void RateControl::slotAutoDjEnabledChanged(double enabled) {
+    m_autoDjActive.store(enabled > 0.0);
+    if (enabled > 0.0) {
+        // A spin-up or spin-down that is running when AutoDJ starts ends at once
+        // (the code that sets the ramp state to idle belongs here)
+    }
 }
 
 void RateControl::resetPositionScratchController() {
